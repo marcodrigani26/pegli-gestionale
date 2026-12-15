@@ -41,6 +41,7 @@ h3{font-size:1rem}
 .nav a:hover{background:var(--grafite)}
 .nav a[aria-current]{background:var(--grafite);color:var(--oro)}
 .nav svg{width:20px;height:20px;flex:none}
+.nav .solo-tel{display:none}
 .side .chi{margin-top:auto;padding:12px;border-top:1px solid var(--ferro);font-size:.85rem}
 .side .chi b{display:block}
 .main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1280px;width:100%}
@@ -160,6 +161,7 @@ dialog .azioni{justify-content:flex-end;margin-top:8px}
   .side .marchio,.side .chi{display:none}
   .nav{display:flex;width:100%;justify-content:space-around}
   .nav a{flex-direction:column;gap:2px;padding:6px 4px;font-size:.68rem;flex:1;text-align:center}
+  .nav .solo-tel{display:flex}
   .main{padding:18px 14px 100px}
   .g2,.g3{grid-template-columns:1fr}
   .nascondi-tel{display:none}
