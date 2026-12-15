@@ -1,17 +1,19 @@
 import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataBreve, ora, quando, euro, mese, durata, iniziali, proprietario, toast, errore, q, IC, ic, badgeSituazione, badgeStato, tabellaAccessi, scaricaCSV, dialogo } from "./base.js";
 
 /* ------------------------------------------------------------ SCHEDA ISCRITTO */
-async function paginaIscritto(id) {
+async function paginaIscritto(id, apriAbbonamento = false) {
   const da30 = piuGiorni(oggiISO(), -30);
-  const [x, abbs, pags, ctrl, tess, pres, tipiCtrl] = await Promise.all([
+  const [x, abbs, pags, ctrl, tess, pres, tipiCtrl, corsiAbb] = await Promise.all([
     q(db.from("v_iscritti").select("*").eq("id", id).single()),
     q(db.from("v_abbonamenti").select("*").eq("iscritto_id", id).order("data_inizio", { ascending: false })),
-    q(db.from("pagamenti").select("*, abbonamenti!inner(iscritto_id, tipi_abbonamento(nome))").eq("abbonamenti.iscritto_id", id).order("pagato_il", { ascending: false })),
+    q(db.from("pagamenti").select("*, abbonamenti(tipi_abbonamento(nome))").eq("iscritto_id", id).order("pagato_il", { ascending: false })),
     q(db.from("v_controlli").select("*").eq("iscritto_id", id)),
     q(db.from("tessere").select("*").eq("iscritto_id", id).order("consegnata_il", { ascending: false })),
     q(db.rpc("presenze_iscritto", { p_iscritto: id, p_da: da30, p_a: oggiISO() })),
     q(db.from("tipi_controllo").select("*").order("nome")),
+    q(db.from("abbonamenti").select("id,corsi").eq("iscritto_id", id)),
   ]);
+  abbs.forEach((a) => { a.corsi = (corsiAbb.find((c) => c.id === a.id) || {}).corsi; });
   const tessera = tess.find((t) => t.attiva);
 
   $("#main").innerHTML = `
@@ -34,7 +36,7 @@ async function paginaIscritto(id) {
 
       <div class="card" style="grid-column:1/-1"><h2>Abbonamenti</h2>
         ${abbs.length ? `<div class="tab-wrap"><table><thead><tr><th>Tipo</th><th>Dal</th><th>Al</th><th>Stato</th><th class="r">Prezzo</th><th class="r">Da pagare</th><th></th></tr></thead><tbody>
-        ${abbs.map((a) => `<tr><td>${esc(a.tipo_nome)}${a.e_rinnovo ? ' <span class="muted small">· rinnovo</span>' : ""}${a.ingressi_totali ? `<br><span class="muted small">${a.ingressi_usati}/${a.ingressi_totali} ingressi usati</span>` : ""}</td>
+        ${abbs.map((a) => `<tr><td>${esc(a.tipo_nome)}${a.e_rinnovo ? ' <span class="muted small">· rinnovo</span>' : ""}${a.corsi && a.corsi.length ? `<br><span class="muted small">${esc(a.corsi.join(", "))}</span>` : ""}${a.ingressi_totali ? `<br><span class="muted small">${a.ingressi_usati}/${a.ingressi_totali} ingressi usati</span>` : ""}</td>
           <td class="num">${data(a.data_inizio)}</td><td class="num">${data(a.data_fine)}</td><td>${badgeStato(a.stato_calcolato)}</td>
           <td class="r num">${euro(a.prezzo_finale)}${Number(a.sconto) > 0 ? `<br><span class="muted small">sconto ${euro(a.sconto)}</span>` : ""}</td>
           <td class="r num">${Number(a.da_pagare) > 0 ? `<b>${euro(a.da_pagare)}</b>` : "—"}</td>
@@ -55,14 +57,17 @@ async function paginaIscritto(id) {
         ${tessera ? `<div class="azioni" style="margin-top:12px"><button class="btn piccolo" data-passa="entrata">Registra entrata</button><button class="btn piccolo vuoto" data-passa="uscita">Registra uscita</button></div>` : ""}</div>
 
       <div class="card"><h2>Pagamenti</h2>
-        ${pags.length ? `<ul class="lista">${pags.map((p) => `<li><span>${euro(p.importo)} <span class="muted small">· ${esc(p.metodo)}${p.numero_ricevuta ? " · ric. " + esc(p.numero_ricevuta) : ""}</span><br><span class="muted small">${esc(p.abbonamenti?.tipi_abbonamento?.nome || "")}</span></span><span class="muted small num">${data(p.pagato_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessun pagamento.</p>'}</div>
+        ${pags.length ? `<ul class="lista">${pags.map((p) => `<li><span>${euro(p.importo)} <span class="muted small">· ${esc(p.metodo)}${p.numero_ricevuta ? " · ric. " + esc(p.numero_ricevuta) : ""}</span><br><span class="muted small">${esc(p.abbonamenti?.tipi_abbonamento?.nome || CAUSALI[p.causale] || "")}</span></span><span class="muted small num">${data(p.pagato_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessun pagamento.</p>'}</div>
 
       <div class="card"><h2>Presenze ultimi 30 giorni <span class="badge neutro">${pres.length}</span></h2>
         <div class="riga" style="margin-bottom:10px"><label class="campo">Dal<input type="date" id="p-da" value="${da30}"></label><label class="campo">Al<input type="date" id="p-a" value="${oggiISO()}"></label></div>
         <div id="presenze">${listaPresenze(pres)}</div></div>
     </div>`;
 
-  $("#b-abb").addEventListener("click", () => dialogoAbbonamento(x, abbs));
+  const apri = () => dialogoAbbonamento(x, abbs, ctrl, tess);
+  $("#b-abb").addEventListener("click", apri);
+  // iscritto appena creato e ancora senza abbonamento: si passa subito alla scelta dell'abbonamento
+  if (apriAbbonamento || (!abbs.length && Date.now() - new Date(x.creato_il) < 120000)) apri();
   $("#b-ctrl").addEventListener("click", () => dialogoControllo(id, tipiCtrl));
   $("#b-tess").addEventListener("click", () => dialogoTessera(id, tessera));
   $$("[data-paga]").forEach((b) => b.addEventListener("click", () => dialogoPagamento(b.dataset.paga, b.dataset.resto, () => paginaIscritto(id))));
@@ -98,36 +103,114 @@ function listaPresenze(r) {
     <ul class="lista">${r.slice().reverse().slice(0, 40).map((p) => `<li><span class="num">${data(p.giorno)}</span><span class="muted small num">${ora(p.entrata)} – ${p.uscita ? ora(p.uscita) : "?"} · ${durata(p.durata)}</span></li>`).join("")}</ul>`;
 }
 
-async function dialogoAbbonamento(x, abbs) {
-  const tipi = await q(db.from("tipi_abbonamento").select("*").eq("in_vendita", true).order("nome"));
+const CAUSALI = { iscrizione: "Iscrizione / assicurazione", tessera: "Tessera", altro: "Altro" };
+const CORSI = ["Pilates", "Potenziamento muscolare", "HIT e pesistica", "Allenamento funzionale", "Total body"];
+const CATEGORIE = { sala_pesi: "Sala pesi", pesi_corsi: "Sala pesi + corsi", corsi: "Sala corsi" };
+const PERIODI = { mensile: "Mensile", trimestrale: "Trimestrale", annuale: "Annuale", ingressi: "A ingressi" };
+
+async function dialogoAbbonamento(x, abbs, ctrl = [], tess = []) {
+  const [tipi, extra] = await Promise.all([
+    q(db.from("tipi_abbonamento").select("*").eq("in_vendita", true).order("ordine").order("nome")),
+    q(db.from("voci_extra").select("*").order("ordine")),
+  ]);
   if (!tipi.length) { toast(proprietario() ? "Il listino è vuoto: aggiungi i tipi di abbonamento in Impostazioni." : "Il listino è vuoto: chiedi al proprietario di compilarlo.", true); return; }
   const ultimo = abbs.find((a) => a.stato !== "annullato");
   const inizio = ultimo && ultimo.data_fine >= oggiISO() ? piuGiorni(ultimo.data_fine, 1) : oggiISO();
+  const iscr = extra.find((e) => e.codice === "iscrizione");
+  const tessX = extra.find((e) => e.codice === "tessera");
+  const quota = ctrl.find((c) => c.tipo === "quota_associativa");
+  const serveIscrizione = !quota || (quota.data_scadenza && quota.data_scadenza < inizio);
+  const serveTessera = !tess.length;
+  // tipi raggruppati come nel listino: categoria e periodo
+  const gruppi = [];
+  tipi.forEach((t) => {
+    const g = `${CATEGORIE[t.categoria] || "Altro"} · ${PERIODI[t.periodo] || ""}`;
+    let gr = gruppi.find((x) => x.nome === g); if (!gr) gruppi.push(gr = { nome: g, tipi: [] });
+    gr.tipi.push(t);
+  });
+  const etichetta = (t) => t.nome.split(" · ").slice(-1)[0];
   const d = dialogo(`<form class="form"><h2>${ultimo ? "Rinnovo / nuovo abbonamento" : "Primo abbonamento"}</h2>
-    <p class="muted small">${esc(x.nome)} ${esc(x.cognome)}${ultimo ? ` · ultimo abbonamento: ${esc(ultimo.tipo_nome)}, fino al ${data(ultimo.data_fine)}` : ""}</p>
-    <label class="campo">Tipo<select name="tipo">${tipi.map((t) => `<option value="${t.id}" data-prezzo="${t.prezzo}"${ultimo && ultimo.tipo_id === t.id ? " selected" : ""}>${esc(t.nome)} · ${euro(t.prezzo)}</option>`).join("")}</select></label>
+    <p class="muted small">${esc(x.nome)} ${esc(x.cognome)}${ultimo ? ` · ultimo: ${esc(ultimo.tipo_nome)}, fino al ${data(ultimo.data_fine)}` : ""}</p>
+    <label class="campo">Abbonamento<select name="tipo">${gruppi.map((g) => `<optgroup label="${esc(g.nome)}">${g.tipi.map((t) => `<option value="${t.id}"${ultimo && ultimo.tipo_id === t.id ? " selected" : ""}>${esc(etichetta(t))} · ${euro(t.prezzo)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+    <div id="scelta-corsi"></div>
     <div class="riga"><label class="campo">Inizio<input type="date" name="inizio" value="${inizio}" required></label>
       <label class="campo">Sconto €<input type="number" name="sconto" min="0" step="0.01" value="0"></label></div>
-    <p>Totale: <b id="tot"></b></p>
+    ${iscr ? `<label class="check"><input type="checkbox" name="iscrizione"${serveIscrizione ? " checked" : ""}> ${esc(iscr.nome)} · ${euro(iscr.prezzo)}${quota && !serveIscrizione ? ` <span class="muted small">(valida fino al ${data(quota.data_scadenza)})</span>` : ""}</label>` : ""}
+    ${tessX ? `<label class="check"><input type="checkbox" name="tessera"${serveTessera ? " checked" : ""}> ${esc(tessX.nome)} · ${euro(tessX.prezzo)}${!serveTessera ? ' <span class="muted small">(ha già una tessera)</span>' : ""}</label>` : ""}
+    <p class="nota" id="riepilogo"></p>
     <h3 style="margin-top:6px">Pagamento adesso</h3>
     <div class="riga"><label class="campo">Importo € <small>0 se paga dopo</small><input type="number" name="importo" min="0" step="0.01"></label>
       <label class="campo">Metodo<select name="metodo"><option>contanti</option><option value="pos">POS</option><option>bonifico</option><option>altro</option></select></label></div>
     <label class="campo">Numero ricevuta<input name="ricevuta"></label>
+    <p class="errore" id="err-abb" hidden></p>
     <div class="azioni"><button type="button" class="btn vuoto" data-chiudi>Annulla</button><button type="submit" class="btn">Salva</button></div></form>`,
   async (f) => {
-    const a = await q(db.from("abbonamenti").insert({ iscritto_id: x.id, tipo_id: +f.tipo.value, data_inizio: f.inizio.value, sconto: +f.sconto.value || 0, venduto_da: stato.io.id }).select("id").single());
-    const imp = +f.importo.value;
-    if (imp > 0) await q(db.from("pagamenti").insert({ abbonamento_id: a.id, importo: imp, metodo: f.metodo.value, numero_ricevuta: f.ricevuta.value.trim() || null, registrato_da: stato.io.id }));
+    const t = tipi.find((y) => y.id === +f.tipo.value);
+    const scelti = $$("input[name=corso]:checked", f).map((c) => c.value);
+    if (t.corsi_inclusi && scelti.length !== t.corsi_inclusi) {
+      const e = $("#err-abb", d); e.textContent = `Scegli ${t.corsi_inclusi === 1 ? "il corso" : t.corsi_inclusi + " corsi"}.`; e.hidden = false;
+      throw new Error("Scegli i corsi compresi nell'abbonamento.");
+    }
+    const corsi = t.tutti_i_corsi ? ["Tutti i corsi"] : [...(t.con_total_body ? ["Total body"] : []), ...scelti];
+    const sconto = +f.sconto.value || 0;
+    const a = await q(db.from("abbonamenti").insert({ iscritto_id: x.id, tipo_id: t.id, data_inizio: f.inizio.value, sconto, corsi: corsi.length ? corsi : null, venduto_da: stato.io.id }).select("id,prezzo_finale").single());
+    // voci da pagare, nell'ordine: prima iscrizione e tessera, poi l'abbonamento
+    const voci = [];
+    if (f.iscrizione?.checked) {
+      voci.push({ causale: "iscrizione", importo: +iscr.prezzo });
+      const fine = new Date(f.inizio.value + "T12:00:00"); fine.setMonth(fine.getMonth() + (iscr.validita_mesi || 12)); fine.setDate(fine.getDate() - 1);
+      await q(db.from("controlli").insert({ iscritto_id: x.id, tipo: "quota_associativa", data_rilascio: f.inizio.value, data_scadenza: fine.toISOString().slice(0, 10) }));
+    }
+    if (f.tessera?.checked) voci.push({ causale: "tessera", importo: +tessX.prezzo });
+    voci.push({ causale: "abbonamento", importo: +a.prezzo_finale, abbonamento_id: a.id });
+    let resto = +f.importo.value || 0;
+    const righe = [];
+    for (const v of voci) {
+      const paga = Math.min(resto, v.importo);
+      if (paga > 0) righe.push({ iscritto_id: x.id, abbonamento_id: v.abbonamento_id || null, causale: v.causale, importo: Math.round(paga * 100) / 100, metodo: f.metodo.value, numero_ricevuta: f.ricevuta.value.trim() || null, registrato_da: stato.io.id });
+      resto -= paga;
+    }
+    if (righe.length) await q(db.from("pagamenti").insert(righe));
     toast("Abbonamento salvato.");
     paginaIscritto(x.id);
   });
   const f = $("form", d);
-  const calcola = () => {
-    const p = +f.tipo.selectedOptions[0].dataset.prezzo - (+f.sconto.value || 0);
-    $("#tot", d).textContent = euro(Math.max(p, 0));
-    f.importo.value = Math.max(p, 0).toFixed(2);
+  const disegnaCorsi = () => {
+    const t = tipi.find((y) => y.id === +f.tipo.value);
+    const box = $("#scelta-corsi", d);
+    if (!t.corsi_inclusi) {
+      box.innerHTML = t.tutti_i_corsi ? '<p class="muted small">Comprende tutti i corsi.</p>' : t.con_total_body ? '<p class="muted small">Comprende il Total body.</p>' : "";
+      return;
+    }
+    const elenco = CORSI.filter((c) => !(t.con_total_body && c === "Total body"));
+    const prima = ultimo && ultimo.tipo_id === t.id ? (abbs.find((a) => a.id === ultimo.id)?.corsi || []) : [];
+    box.innerHTML = `<div class="campo" style="display:flex;flex-direction:column;gap:6px"><span class="small muted">Scegli ${t.corsi_inclusi === 1 ? "il corso" : t.corsi_inclusi + " corsi"}${t.con_total_body ? " (il Total body è già compreso)" : ""}</span>
+      ${elenco.map((c) => `<label class="check"><input type="checkbox" name="corso" value="${esc(c)}"${prima.includes(c) ? " checked" : ""}> ${esc(c)}</label>`).join("")}</div>`;
+    $$("input[name=corso]", box).forEach((c) => c.addEventListener("change", () => {
+      const sel = $$("input[name=corso]:checked", box);
+      if (sel.length > t.corsi_inclusi) c.checked = false;
+    }));
   };
-  f.tipo.addEventListener("change", calcola); f.sconto.addEventListener("input", calcola); calcola();
+  const calcola = () => {
+    const t = tipi.find((y) => y.id === +f.tipo.value);
+    const abb = Math.max(+t.prezzo - (+f.sconto.value || 0), 0);
+    const ex = (f.iscrizione?.checked ? +iscr.prezzo : 0) + (f.tessera?.checked ? +tessX.prezzo : 0);
+    const parti = [`Abbonamento ${euro(abb)}`];
+    if (f.iscrizione?.checked) parti.push(`iscrizione ${euro(iscr.prezzo)}`);
+    if (f.tessera?.checked) parti.push(`tessera ${euro(tessX.prezzo)}`);
+    const fine = (() => {
+      if (!t.durata_mesi && !t.durata_giorni) return null;
+      const dd = new Date(f.inizio.value + "T12:00:00");
+      if (t.durata_mesi) dd.setMonth(dd.getMonth() + t.durata_mesi); else dd.setDate(dd.getDate() + t.durata_giorni);
+      dd.setDate(dd.getDate() - 1); return dd.toISOString().slice(0, 10);
+    })();
+    $("#riepilogo", d).innerHTML = `${parti.join(" + ")} = <b>${euro(abb + ex)}</b>${fine ? `<br>Valido dal ${data(f.inizio.value)} al ${data(fine)}` : t.ingressi ? `<br>${t.ingressi} ingressi` : ""}`;
+    f.importo.value = (abb + ex).toFixed(2);
+  };
+  f.tipo.addEventListener("change", () => { disegnaCorsi(); calcola(); });
+  ["sconto", "inizio"].forEach((n) => f[n].addEventListener("input", calcola));
+  f.iscrizione?.addEventListener("change", calcola); f.tessera?.addEventListener("change", calcola);
+  disegnaCorsi(); calcola();
 }
 
 function dialogoPagamento(abbId, resto, dopo) {
@@ -138,7 +221,7 @@ function dialogoPagamento(abbId, resto, dopo) {
       <label class="campo">Numero ricevuta<input name="ricevuta"></label></div>
     <div class="azioni"><button type="button" class="btn vuoto" data-chiudi>Annulla</button><button type="submit" class="btn">Salva</button></div></form>`,
   async (f) => {
-    await q(db.from("pagamenti").insert({ abbonamento_id: abbId, importo: +f.importo.value, pagato_il: f.data.value, metodo: f.metodo.value, numero_ricevuta: f.ricevuta.value.trim() || null, registrato_da: stato.io.id }));
+    await q(db.from("pagamenti").insert({ abbonamento_id: abbId, causale: "abbonamento", importo: +f.importo.value, pagato_il: f.data.value, metodo: f.metodo.value, numero_ricevuta: f.ricevuta.value.trim() || null, registrato_da: stato.io.id }));
     toast("Pagamento registrato."); dopo();
   });
 }
