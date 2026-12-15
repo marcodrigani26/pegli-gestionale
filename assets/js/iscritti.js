@@ -77,7 +77,7 @@ async function paginaFormIscritto(id) {
       ${x.cf_coerente === false ? '<p class="nota">Il codice fiscale salvato non corrisponde ai dati anagrafici: controllalo sulla tessera sanitaria.</p>' : ""}
       <div class="riga">
         <label class="campo">Telefono<input name="telefono" type="tel" value="${esc(x.telefono)}"></label>
-        <label class="campo">Email<input name="email" type="email" value="${esc(x.email)}"></label>
+        <label class="campo">Email ${x.prova ? "" : "<small>serve per entrare nell'app</small>"}<input name="email" type="email"${x.prova ? "" : " required"} value="${esc(x.email)}"></label>
       </div>
       <div class="riga">
         <label class="campo">Indirizzo<input name="indirizzo" value="${esc(x.indirizzo)}"></label>

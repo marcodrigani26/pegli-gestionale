@@ -5,6 +5,7 @@ import { paginaIscritto } from "./scheda.js";
 import { paginaAccessi } from "./accessi.js";
 import { paginaStatistiche } from "./statistiche.js";
 import { paginaImpostazioni } from "./impostazioni.js";
+import { paginaApp } from "./appiscritti.js";
 
 /* ------------------------------------------------------------ accesso */
 async function avvio() {
@@ -69,6 +70,7 @@ const VOCI = [
   ["#/", "oggi", "Oggi"],
   ["#/iscritti", "iscritti", "Iscritti"],
   ["#/accessi", "accessi", "Accessi"],
+  ["#/app", "app", "App iscritti"],
   ["#/statistiche", "stat", "Statistiche", true],
   ["#/impostazioni", "imp", "Impostazioni", true],
 ];
@@ -93,6 +95,7 @@ async function instrada() {
     "": [paginaOggi, "#/"],
     iscritti: [id === "nuovo" ? () => paginaFormIscritto() : id ? (extra === "modifica" ? () => paginaFormIscritto(id) : () => paginaIscritto(id)) : paginaIscritti, "#/iscritti"],
     accessi: [paginaAccessi, "#/accessi"],
+    app: [paginaApp, "#/app"],
     statistiche: [paginaStatistiche, "#/statistiche"],
     impostazioni: [paginaImpostazioni, "#/impostazioni"],
     "nuova-password": [null],
