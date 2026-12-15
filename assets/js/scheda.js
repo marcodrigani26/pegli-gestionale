@@ -3,7 +3,7 @@ import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataB
 /* ------------------------------------------------------------ SCHEDA ISCRITTO */
 async function paginaIscritto(id, apriAbbonamento = false) {
   const da30 = piuGiorni(oggiISO(), -30);
-  const [x, abbs, pags, ctrl, tess, pres, tipiCtrl, corsiAbb, acc, cod] = await Promise.all([
+  const [x, abbs, pags, ctrl, tess, pres, tipiCtrl, corsiAbb, acc] = await Promise.all([
     q(db.from("v_iscritti").select("*").eq("id", id).single()),
     q(db.from("v_abbonamenti").select("*").eq("iscritto_id", id).order("data_inizio", { ascending: false })),
     q(db.from("pagamenti").select("*, abbonamenti(tipi_abbonamento(nome))").eq("iscritto_id", id).order("pagato_il", { ascending: false })),
@@ -13,7 +13,6 @@ async function paginaIscritto(id, apriAbbonamento = false) {
     q(db.from("tipi_controllo").select("*").order("nome")),
     q(db.from("abbonamenti").select("id,corsi").eq("iscritto_id", id)),
     q(db.from("iscritti").select("auth_id,app_consenso_il").eq("id", id).single()),
-    q(db.from("codici_accesso").select("scade_il,tentativi").eq("iscritto_id", id)),
   ]);
   abbs.forEach((a) => { a.corsi = (corsiAbb.find((c) => c.id === a.id) || {}).corsi; });
   const tessera = tess.find((t) => t.attiva);
@@ -58,11 +57,10 @@ async function paginaIscritto(id, apriAbbonamento = false) {
           ${t.attiva ? `<span class="azioni"><span class="badge ok">attiva</span><button class="btn piccolo pericolo" data-blocca="${t.id}">Blocca</button></span>` : '<span class="badge ko">bloccata</span>'}</li>`).join("")}</ul>` : '<p class="muted">Nessuna tessera: senza tessera il tornello non lo riconosce.</p>'}</div>
 
       ${x.prova ? "" : `<div class="card"><h2>App iscritti</h2>
-        <p>${acc.auth_id ? `<span class="badge ok">account attivo</span> <span class="muted small">entra con ${esc(x.email || "")}</span>` : '<span class="badge neutro">account non attivato</span>'}</p>
-        ${cod.length && new Date(cod[0].scade_il) > new Date() ? `<p class="muted small" style="margin-top:8px">C'è un codice valido fino al ${data(cod[0].scade_il)}.</p>` : ""}
-        <p class="muted small" style="margin:8px 0 12px">${acc.auth_id ? "Se ha dimenticato la password, genera un nuovo codice: con email e codice ne sceglie una nuova." : "Genera il codice e daglielo: sul sito, in Area iscritti → Primo accesso, mette email, codice e sceglie la password."}</p>
-        <button class="btn piccolo" id="b-codice"${x.email ? "" : " disabled"}>${ic("chiave")} ${acc.auth_id ? "Nuovo codice (password dimenticata)" : "Genera codice di accesso"}</button>
-        ${x.email ? "" : '<p class="muted small" style="margin-top:8px">Prima inserisci l\'email con "Modifica dati".</p>'}</div>`}
+        <p>${acc.auth_id ? `<span class="badge ok">account attivo</span> <span class="muted small">entra con ${esc(x.email || "")}</span>` : '<span class="badge neutro">account non ancora attivato</span>'}</p>
+        <p class="muted small" style="margin:8px 0 12px">${acc.auth_id ? "Se ha dimenticato la password, reimposta l'accesso: poi rifà il primo accesso sul sito con email e data di nascita e sceglie una password nuova." : "Sul sito, in Area iscritti → Primo accesso, mette questa email e la sua data di nascita e sceglie la password."}</p>
+        ${acc.auth_id ? `<button class="btn piccolo vuoto" id="b-reimposta">${ic("chiave")} Reimposta accesso (password dimenticata)</button>` : ""}
+        ${x.email && x.data_nascita ? "" : '<p class="muted small" style="margin-top:8px">Per l\'app servono email e data di nascita: completale con "Modifica dati".</p>'}</div>`}
 
       <div class="card"><h2>Pagamenti</h2>
         ${pags.length ? `<ul class="lista">${pags.map((p) => `<li><span>${euro(p.importo)} <span class="muted small">· ${esc(p.metodo)}${p.numero_ricevuta ? " · ric. " + esc(p.numero_ricevuta) : ""}</span><br><span class="muted small">${esc(p.abbonamenti?.tipi_abbonamento?.nome || CAUSALI[p.causale] || "")}</span></span><span class="muted small num">${data(p.pagato_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessun pagamento.</p>'}</div>
@@ -77,14 +75,12 @@ async function paginaIscritto(id, apriAbbonamento = false) {
   // iscritto appena creato e ancora senza abbonamento: si passa subito alla scelta dell'abbonamento
   if (apriAbbonamento || (!abbs.length && !x.prova && Date.now() - new Date(x.creato_il) < 120000)) apri();
   $("#b-ctrl").addEventListener("click", () => dialogoControllo(id, tipiCtrl));
-  $("#b-codice")?.addEventListener("click", async () => {
+  $("#b-reimposta")?.addEventListener("click", async () => {
+    if (!confirm(`Reimpostare l'accesso all'app di ${x.nome} ${x.cognome}? L'account dell'app viene tolto: rifarà il primo accesso con email e data di nascita.`)) return;
     try {
-      const c = await q(db.rpc("genera_codice_accesso", { p_iscritto: id }));
-      dialogo(`<form class="form"><h2>Codice di accesso</h2>
-        <p class="muted">Dallo a ${esc(x.nome)} ${esc(x.cognome)}. Vale 30 giorni e si usa una volta sola.</p>
-        <p style="font-size:2.6rem;letter-spacing:.3em;font-weight:700;text-align:center;margin:16px 0" class="num">${esc(c)}</p>
-        <p class="nota">Sul sito: <b>pegli-fitness-club.vercel.app</b> → Accedi → <b>Primo accesso</b>.<br>Email: <b>${esc(x.email)}</b> · codice qui sopra · sceglie la sua password.</p>
-        <div class="azioni"><button type="submit" class="btn">Fatto</button></div></form>`, async () => paginaIscritto(id));
+      const { data: r, error } = await db.functions.invoke("area-account", { body: { azione: "reimposta", iscritto: id } });
+      if (error || !r?.ok) throw new Error(r?.errore || "Non sono riuscito a reimpostare l'accesso.");
+      toast("Accesso reimpostato."); paginaIscritto(id);
     } catch (e) { errore(e); }
   });
   $("#b-tess").addEventListener("click", () => dialogoTessera(id, tessera));

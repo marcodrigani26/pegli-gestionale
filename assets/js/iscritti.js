@@ -65,7 +65,7 @@ async function paginaFormIscritto(id) {
         <label class="campo">Nome<input name="nome" required value="${esc(x.nome)}"></label>
         <label class="campo">Cognome<input name="cognome" required value="${esc(x.cognome)}"></label>
         <label class="campo">Sesso<select name="sesso"><option value=""></option><option value="M"${x.sesso === "M" ? " selected" : ""}>M</option><option value="F"${x.sesso === "F" ? " selected" : ""}>F</option></select></label>
-        <label class="campo">Data di nascita<input type="date" name="data_nascita" value="${esc(x.data_nascita)}"></label>
+        <label class="campo">Data di nascita<input type="date" name="data_nascita"${x.prova ? "" : " required"} value="${esc(x.data_nascita)}"></label>
       </div>
       <div class="riga">
         <label class="campo cerca-luogo" style="position:relative">Luogo di nascita <small>comune o Stato estero</small>
