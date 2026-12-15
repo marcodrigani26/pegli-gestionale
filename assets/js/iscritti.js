@@ -90,11 +90,20 @@ async function paginaFormIscritto(id) {
       </div>
       <label class="check"><input type="checkbox" name="consenso_privacy"${x.consenso_privacy ? " checked" : ""}> Ha firmato l'informativa privacy</label>
       <label class="check"><input type="checkbox" name="consenso_marketing"${x.consenso_marketing ? " checked" : ""}> Accetta comunicazioni promozionali</label>
+      ${id ? "" : `<label class="check"><input type="checkbox" name="cert"> Ha consegnato il certificato medico</label>
+      <div class="riga" id="cert-date" hidden>
+        <label class="campo">Rilasciato il<input type="date" name="cert_rilascio" value="${oggiISO()}"></label>
+        <label class="campo">Scade il<input type="date" name="cert_scadenza" value="${piuGiorni(oggiISO(), 364)}"></label>
+      </div>`}
       <label class="campo">Note interne<textarea name="note" rows="3">${esc(x.note)}</textarea></label>
       <p class="errore" id="err" hidden></p>
       <div class="azioni"><button class="btn">${id ? "Salva modifiche" : "Crea iscritto"}</button><a class="btn vuoto" href="${id ? "#/iscritti/" + id : "#/iscritti"}">Annulla</a></div>
     </form>`;
   const f = $("#f-isc");
+  if (f.cert) {
+    f.cert.addEventListener("change", () => { $("#cert-date").hidden = !f.cert.checked; });
+    f.cert_rilascio.addEventListener("change", () => { if (f.cert_rilascio.value) f.cert_scadenza.value = piuGiorni(f.cert_rilascio.value, 364); });
+  }
   let cfToccato = false;
   const cfAuto = !id || x.cf_calcolato;
 
@@ -160,9 +169,15 @@ async function paginaFormIscritto(id) {
     if (cfToccato || !cfAuto) { v.codice_fiscale = cf; }
     else if (id) { v.cf_calcolato = true; }
     if (v.provincia) v.provincia = v.provincia.toUpperCase();
+    if (f.cert?.checked && f.cert_scadenza.value && f.cert_rilascio.value && f.cert_scadenza.value < f.cert_rilascio.value) { err.textContent = "La scadenza del certificato è prima della data di rilascio."; err.hidden = false; return; }
     try {
       const r = id ? await q(db.from("iscritti").update(v).eq("id", id).select("id").single())
                    : await q(db.from("iscritti").insert(v).select("id").single());
+      if (!id && f.cert.checked) {
+        try {
+          await q(db.from("controlli").insert({ iscritto_id: r.id, tipo: "certificato_medico", data_rilascio: f.cert_rilascio.value || null, data_scadenza: f.cert_scadenza.value || null }));
+        } catch (ex2) { toast("Iscritto creato, ma il certificato non è stato salvato: aggiungilo dalla scheda."); location.hash = "#/iscritti/" + r.id; return; }
+      }
       toast(id ? "Modifiche salvate." : "Iscritto creato.");
       location.hash = "#/iscritti/" + r.id;
     } catch (ex) {
