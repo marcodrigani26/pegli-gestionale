@@ -52,11 +52,14 @@ async function paginaOggi() {
     const btn = $("button", f); btn.disabled = true;
     try {
       const r = (await q(db.rpc("entrata_prova", { p_nome: f.nome.value.trim(), p_cognome: f.cognome.value.trim(), p_telefono: f.telefono.value.trim() || null })))[0];
-      $("#esito-entrata").innerHTML = r.gia_dentro
-        ? `<span class="badge att">Già in palestra</span> ${esc(r.iscritto)}: l'entrata era già registrata.`
-        : `<span class="badge ok">Entrata registrata</span> ${esc(r.iscritto)}${r.visite_precedenti > 0 ? ` · <b>è già venuto ${r.visite_precedenti} ${r.visite_precedenti === 1 ? "volta" : "volte"} in prova</b>` : " · prima prova"}`;
-      f.reset();
-      setTimeout(() => paginaOggi().catch(errore), 2500);
+      const out = $("#esito-entrata");
+      if (r.consentito) {
+        out.innerHTML = `<span class="badge ok">Entrata registrata</span> ${esc(r.iscritto)} · prova gratuita`;
+        f.reset();
+        setTimeout(() => paginaOggi().catch(errore), 2500);
+      } else {
+        out.innerHTML = `<span class="badge ko">Entrata bloccata</span> <a href="#/iscritti/${r.iscritto_id}">${esc(r.iscritto)}</a> · ${esc(r.motivo)}${!r.gia_iscritto && r.prima_prova ? ` il ${data(r.prima_prova)}` : ""}`;
+      }
     } catch (err) { errore(err); } finally { btn.disabled = false; }
   });
   $$("[data-esci]").forEach((b) => b.addEventListener("click", async () => {
