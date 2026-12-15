@@ -62,7 +62,7 @@ function tabellaCoppie(c) {
   return `<div class="tab-wrap"><table><thead><tr><th>Giorno</th><th>Iscritto</th><th>Entrata</th><th>Uscita</th><th class="nascondi-tel">Permanenza</th><th>Esito</th></tr></thead><tbody>
     ${c.map((x) => `<tr${x.iscritto_id ? ` class="link" data-href="#/iscritti/${x.iscritto_id}"` : ""}><td class="num">${dataBreve(x.giorno)}</td><td>${esc(x.nome)}${x.motivo === "prova gratuita" ? ' <span class="badge att">prova</span>' : ""}</td>
       <td class="num">${x.entrata ? ora(x.entrata) : ""}</td><td class="num">${x.uscita ? ora(x.uscita) : ""}</td><td class="num nascondi-tel">${durataMin(x.minuti)}</td>
-      <td>${x.negato ? `<span class="badge ko">${esc(x.motivo || "negato")}</span>` : x.entrata && !x.uscita ? '<span class="badge neutro">dentro</span>' : '<span class="badge ok">ok</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+      <td>${x.negato ? `<span class="badge ko">${esc(x.motivo || "negato")}</span>` : x.entrata && !x.uscita ? (x.giorno === giornoRoma(new Date().toISOString()) ? '<span class="badge neutro">dentro</span>' : '<span class="badge neutro">uscita non letta</span>') : '<span class="badge ok">ok</span>'}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 export { paginaAccessi };
