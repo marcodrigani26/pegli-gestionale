@@ -33,7 +33,9 @@ async function paginaOggi() {
         <form id="f-entrata" class="form" autocomplete="off"><div class="riga">
           <label class="campo">Nome<input name="nome" required></label>
           <label class="campo">Cognome<input name="cognome" required></label></div>
-          <label class="campo">Telefono <small>facoltativo, per ricontattarlo</small><input name="telefono" type="tel"></label>
+          <div class="riga">
+          <label class="campo">Data di nascita<input name="data_nascita" type="date" required max="${oggi}" min="1900-01-01"></label>
+          <label class="campo">Telefono <small>facoltativo</small><input name="telefono" type="tel"></label></div>
           <div class="azioni"><button class="btn">Registra entrata</button></div>
           <p id="esito-entrata" class="small"></p></form></div>
       <div class="card"><h2>In palestra adesso <span class="badge neutro">${dentro.length}</span></h2>
@@ -51,7 +53,7 @@ async function paginaOggi() {
     e.preventDefault();
     const btn = $("button", f); btn.disabled = true;
     try {
-      const r = (await q(db.rpc("entrata_prova", { p_nome: f.nome.value.trim(), p_cognome: f.cognome.value.trim(), p_telefono: f.telefono.value.trim() || null })))[0];
+      const r = (await q(db.rpc("entrata_prova", { p_nome: f.nome.value.trim(), p_cognome: f.cognome.value.trim(), p_data_nascita: f.data_nascita.value, p_telefono: f.telefono.value.trim() || null })))[0];
       const out = $("#esito-entrata");
       if (r.consentito) {
         out.innerHTML = `<span class="badge ok">Entrata registrata</span> ${esc(r.iscritto)} · prova gratuita`;
