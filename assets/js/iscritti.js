@@ -3,7 +3,7 @@ import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataB
 /* ------------------------------------------------------------ ISCRITTI */
 const FILTRI = [
   ["tutti", "Tutti"], ["regola", "In regola"], ["scaduti", "Abbonamento scaduto"], ["sistemare", "Da sistemare"],
-  ["pagare", "Da pagare"], ["inattivi", "Non vengono da 14 giorni"], ["cessati", "Sospesi o cessati"],
+  ["pagare", "Da pagare"], ["inattivi", "Non vengono da 14 giorni"], ["cessati", "Sospesi o cessati"], ["prove", "Prove gratuite"],
 ];
 let filtroIscritti = "tutti";
 let cercaIscritti = "";
@@ -19,9 +19,10 @@ async function paginaIscritti() {
     <div id="tabella"></div>`;
   let righe = [];
   const carica = async () => {
-    let r = db.from("v_iscritti").select("id,nome,cognome,codice_fiscale,telefono,email,stato,situazione,abbonamento,abbonamento_scade_il,abbonamento_stato,ingressi_rimasti,da_pagare,ultimo_accesso,entrate_30_giorni,data_iscrizione").order("cognome").order("nome").limit(1000);
+    let r = db.from("v_iscritti").select("id,nome,cognome,codice_fiscale,telefono,email,stato,situazione,abbonamento,abbonamento_scade_il,abbonamento_stato,ingressi_rimasti,da_pagare,ultimo_accesso,entrate_30_giorni,data_iscrizione,prova_il").order("cognome").order("nome").limit(1000);
     const t = cercaIscritti.trim().replace(/[,()*]/g, " ");
     if (t) r = r.or(["nome", "cognome", "codice_fiscale", "telefono", "email"].map((c) => `${c}.ilike.*${t}*`).join(","));
+    r = r.eq("prova", filtroIscritti === "prove");
     if (filtroIscritti === "regola") r = r.eq("situazione", "in regola");
     if (filtroIscritti === "scaduti") r = r.in("situazione", ["abbonamento scaduto", "abbonamento esaurito", "senza abbonamento"]);
     if (filtroIscritti === "sistemare") r = r.like("situazione", "da sistemare*");

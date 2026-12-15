@@ -53,8 +53,7 @@ async function paginaIscritto(id, apriAbbonamento = false) {
 
       <div class="card"><h2>Tessera <button class="btn piccolo vuoto" id="b-tess">${tessera ? "Sostituisci" : "Assegna"}</button></h2>
         ${tess.length ? `<ul class="lista">${tess.map((t) => `<li><span><b>${esc(t.codice)}</b> <span class="muted small">${esc(t.tipo)} · dal ${data(t.consegnata_il)}</span>${t.motivo ? `<br><span class="muted small">${esc(t.motivo)}</span>` : ""}</span>
-          ${t.attiva ? `<span class="azioni"><span class="badge ok">attiva</span><button class="btn piccolo pericolo" data-blocca="${t.id}">Blocca</button></span>` : '<span class="badge ko">bloccata</span>'}</li>`).join("")}</ul>` : '<p class="muted">Nessuna tessera: senza tessera il tornello non lo riconosce.</p>'}
-        ${tessera ? `<div class="azioni" style="margin-top:12px"><button class="btn piccolo" data-passa="entrata">Registra entrata</button><button class="btn piccolo vuoto" data-passa="uscita">Registra uscita</button></div>` : ""}</div>
+          ${t.attiva ? `<span class="azioni"><span class="badge ok">attiva</span><button class="btn piccolo pericolo" data-blocca="${t.id}">Blocca</button></span>` : '<span class="badge ko">bloccata</span>'}</li>`).join("")}</ul>` : '<p class="muted">Nessuna tessera: senza tessera il tornello non lo riconosce.</p>'}</div>
 
       <div class="card"><h2>Pagamenti</h2>
         ${pags.length ? `<ul class="lista">${pags.map((p) => `<li><span>${euro(p.importo)} <span class="muted small">· ${esc(p.metodo)}${p.numero_ricevuta ? " · ric. " + esc(p.numero_ricevuta) : ""}</span><br><span class="muted small">${esc(p.abbonamenti?.tipi_abbonamento?.nome || CAUSALI[p.causale] || "")}</span></span><span class="muted small num">${data(p.pagato_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessun pagamento.</p>'}</div>
@@ -67,7 +66,7 @@ async function paginaIscritto(id, apriAbbonamento = false) {
   const apri = () => dialogoAbbonamento(x, abbs, ctrl, tess);
   $("#b-abb").addEventListener("click", apri);
   // iscritto appena creato e ancora senza abbonamento: si passa subito alla scelta dell'abbonamento
-  if (apriAbbonamento || (!abbs.length && Date.now() - new Date(x.creato_il) < 120000)) apri();
+  if (apriAbbonamento || (!abbs.length && !x.prova && Date.now() - new Date(x.creato_il) < 120000)) apri();
   $("#b-ctrl").addEventListener("click", () => dialogoControllo(id, tipiCtrl));
   $("#b-tess").addEventListener("click", () => dialogoTessera(id, tessera));
   $$("[data-paga]").forEach((b) => b.addEventListener("click", () => dialogoPagamento(b.dataset.paga, b.dataset.resto, () => paginaIscritto(id))));
@@ -79,13 +78,6 @@ async function paginaIscritto(id, apriAbbonamento = false) {
     const motivo = prompt("Perché la blocchi? (persa, rotta, restituita…)", "persa");
     if (motivo === null) return;
     try { await q(db.from("tessere").update({ attiva: false, disattivata_il: oggiISO(), motivo }).eq("id", b.dataset.blocca)); toast("Tessera bloccata."); paginaIscritto(id); } catch (e) { errore(e); }
-  }));
-  $$("[data-passa]").forEach((b) => b.addEventListener("click", async () => {
-    try {
-      const r = (await q(db.rpc("passaggio_manuale", { p_codice: tessera.codice, p_direzione: b.dataset.passa })))[0];
-      r.apri ? toast(b.dataset.passa === "entrata" ? "Entrata registrata." : "Uscita registrata.") : toast("Negato: " + r.motivo, true);
-      paginaIscritto(id);
-    } catch (e) { errore(e); }
   }));
   const aggiornaPresenze = async () => {
     const r = await q(db.rpc("presenze_iscritto", { p_iscritto: id, p_da: $("#p-da").value, p_a: $("#p-a").value }));
