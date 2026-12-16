@@ -2,6 +2,7 @@ import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataB
 
 /* ------------------------------------------------------------ OGGI */
 async function paginaOggi() {
+  const tutto = proprietario();   // lo staff vede solo chi è dentro e la prova gratuita
   const oggi = oggiISO();
   const inizioMese = oggi.slice(0, 8) + "01";
   const [presenze, ultimi, scadenze, daSistemare, incassi] = await Promise.all([
@@ -24,9 +25,9 @@ async function paginaOggi() {
     <div class="griglia g4" style="margin-bottom:18px">
       <div class="card kpi oro"><b class="num">${dentro.length}</b><span>in palestra adesso</span></div>
       <div class="card kpi"><b class="num">${presenze.length}</b><span>entrate oggi</span></div>
-      <div class="card kpi"><b class="num">${nAttivi ?? "—"}</b><span>iscritti con abbonamento valido</span></div>
+      ${tutto ? `<div class="card kpi"><b class="num">${nAttivi ?? "—"}</b><span>iscritti con abbonamento valido</span></div>
       ${totMese != null ? `<div class="card kpi"><b class="num">${euro(totMese)}</b><span>incassi del mese</span></div>`
-        : `<div class="card kpi"><b class="num">${scadenze.length}</b><span>scadenze nei prossimi 7 giorni</span></div>`}
+        : `<div class="card kpi"><b class="num">${scadenze.length}</b><span>scadenze nei prossimi 7 giorni</span></div>`}` : ""}
     </div>
     <div class="griglia g2">
       <div class="card"><h2>Prova gratuita</h2>
@@ -41,12 +42,12 @@ async function paginaOggi() {
           <p id="esito-entrata" class="small"></p></form></div>
       <div class="card"><h2>In palestra adesso <span class="badge neutro">${dentro.length}</span></h2>
         ${dentro.length ? `<ul class="lista">${dentro.map((p) => `<li><span><a href="#/iscritti/${p.iscritto_id}">${esc(p.iscritto)}</a>${prove.has(p.iscritto_id) ? ' <span class="badge att">prova</span>' : ""}</span><span class="muted small">dalle ${ora(p.entrata)}${prove.has(p.iscritto_id) ? ` <button class="btn piccolo vuoto" data-esci="${p.iscritto_id}">Registra uscita</button>` : ""}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuno in sala in questo momento.</p>'}</div>
-      <div class="card"><h2>Scadenze nei prossimi 7 giorni</h2>
+      ${tutto ? `<div class="card"><h2>Scadenze nei prossimi 7 giorni</h2>
         ${scadenze.length ? `<ul class="lista">${scadenze.map((s) => `<li><span><a href="#/iscritti/${s.iscritto_id}">${esc(s.iscritto)}</a><br><span class="muted small">${esc(s.dettaglio)}</span></span><span class="badge ${s.giorni_alla_scadenza <= 2 ? "ko" : "att"}">${s.giorni_alla_scadenza === 0 ? "oggi" : dataBreve(s.scade_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuna scadenza questa settimana.</p>'}</div>
       <div class="card"><h2>Da sistemare</h2>
         ${daSistemare.length ? `<ul class="lista">${daSistemare.map((s) => `<li><a href="#/iscritti/${s.id}">${esc(s.nome)} ${esc(s.cognome)}</a><span>${s.situazione.startsWith("da sistemare") ? badgeSituazione(s.situazione) : ""} ${Number(s.da_pagare) > 0 ? `<span class="badge att">da pagare ${euro(s.da_pagare)}</span>` : ""}</span></li>`).join("")}</ul>` : '<p class="muted">Tutto in ordine.</p>'}</div>
       <div class="card" style="grid-column:1/-1"><h2>Ultimi passaggi <a class="btn piccolo vuoto" href="#/accessi">Tutti</a></h2>
-        ${ultimi.length ? tabellaAccessi(ultimi) : '<p class="muted">Nessun passaggio oggi.</p>'}</div>
+        ${ultimi.length ? tabellaAccessi(ultimi) : '<p class="muted">Nessun passaggio oggi.</p>'}</div>` : ""}
     </div>`;
 
   $("#cerca-oggi").addEventListener("submit", (e) => { e.preventDefault(); window.cercaIscritto(e.target.q.value); });

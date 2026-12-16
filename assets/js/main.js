@@ -87,9 +87,9 @@ function nuovaPassword() {
 
 /* ------------------------------------------------------------ struttura e percorsi */
 // [indirizzo, icona, nome, solo proprietario, gruppo]
-// Lo staff vede solo Iscritti: aggiunge un iscritto, consulta la scheda, vende o rinnova l'abbonamento.
+// Lo staff vede Oggi (chi è dentro, prova gratuita) e Iscritti (nuovo iscritto, scheda, vendita o rinnovo).
 const VOCI = [
-  ["#/", "oggi", "Oggi", true, "Ogni giorno"],
+  ["#/", "oggi", "Oggi", false, "Ogni giorno"],
   ["#/iscritti", "iscritti", "Iscritti", false, "Ogni giorno"],
   ["#/accessi", "accessi", "Accessi", true, "Ogni giorno"],
   ["#/app", "app", "App iscritti", true, "Gestione"],
@@ -125,8 +125,8 @@ async function instrada() {
     "nuova-password": [null],
   };
   if (sez === "nuova-password") return nuovaPassword();
-  // staff: solo elenco iscritti, nuovo iscritto e scheda (niente modifica dei dati)
-  if (!proprietario() && (sez !== "iscritti" || extra === "modifica")) { location.replace("#/iscritti"); return; }
+  // staff: solo Oggi, elenco iscritti, nuovo iscritto e scheda (niente modifica dei dati)
+  if (!proprietario() && ((sez && sez !== "iscritti") || extra === "modifica")) { location.replace("#/"); return; }
   const [fn, voce] = pagine[sez || ""] || pagine[""];
   app.innerHTML = guscio('<div class="caricamento" style="min-height:50vh"><span class="barre"><i></i><i></i><i></i></span></div>', voce);
   $$("[data-logout]").forEach((l) => l.addEventListener("click", async (e) => { e.preventDefault(); await db.auth.signOut(); }));
