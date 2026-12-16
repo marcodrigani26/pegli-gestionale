@@ -356,7 +356,7 @@ dialog:has(.pren-dialogo){width:min(540px,94vw);max-width:94vw}
 .persone li.aggiungi{border-radius:10px}
 .aggiungi button{width:100%;justify-content:center;border-radius:10px}
 @media (max-width:600px){
-  .persone{grid-template-columns:1fr 1fr;gap:5px}
+  .persone{grid-template-columns:1fr;gap:4px}
   .persona{gap:6px;font-size:.84rem;padding:4px 4px 4px 4px}
   .mini-av{width:24px;height:24px;font-size:.66rem}
   .tel-btn{width:28px;height:28px;margin-right:1px}
