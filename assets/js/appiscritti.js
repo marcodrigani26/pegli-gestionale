@@ -25,7 +25,7 @@ async function paginaApp() {
   const conPren = lezioni.filter((l) => l.chi.length);
 
   $("#main").innerHTML = `
-    <div class="testa"><div><h1>App iscritti</h1><p class="muted">Quello che gli iscritti vedono nell'area del sito. ${account.count ?? 0} iscritti hanno attivato l'account.</p></div>
+    <div class="testa"><div><h1>App iscritti</h1><p class="muted">Quello che gli iscritti vedono nell'area del sito. ${account.count === 1 ? "1 iscritto ha" : (account.count ?? 0) + " iscritti hanno"} attivato l'account.</p></div>
       <div class="azioni"><a class="btn vuoto" href="https://pegli-fitness-club.vercel.app/area.html" target="_blank" rel="noopener">Apri l'area iscritti</a></div></div>
     <div class="griglia g2">
       <div class="card"><h2>Nuovo avviso</h2>
