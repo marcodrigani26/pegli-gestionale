@@ -55,7 +55,7 @@ async function paginaOggi() {
       <div class="card pren-card" style="grid-column:1/-1">
         <div class="pren-testa"><h2>Prenotazioni corsi</h2><span id="pren-riassunto" class="muted small"></span></div>
         <div class="giorni-pren" role="tablist" aria-label="Giorno">${Array.from({ length: GIORNI_PREN }, (_, i) => { const g = piuGiorni(oggi, i); const n = pren.filter((p) => p.data === g).length; const d = new Date(g + "T12:00");
-          return `<button type="button" class="giorno-pren" data-giorno="${g}" role="tab"><small>${i === 0 ? "Oggi" : i === 1 ? "Domani" : d.toLocaleDateString("it-IT", { weekday: "short" })}</small><b>${d.getDate()}</b>${n ? `<i>${n}</i>` : '<i class="zero">0</i>'}</button>`; }).join("")}</div>
+          return `<button type="button" class="giorno-pren" data-giorno="${g}" role="tab"><small>${i === 0 ? "Oggi" : d.toLocaleDateString("it-IT", { weekday: "short" })}</small><b>${d.getDate()}</b>${n ? `<i>${n}</i>` : '<i class="zero">0</i>'}</button>`; }).join("")}</div>
         <div id="lezioni-pren"></div></div>
       ${tutto ? `<div class="card"><h2>Scadenze nei prossimi 7 giorni</h2>
         ${scadenze.length ? `<ul class="lista">${scadenze.map((s) => `<li><span><a href="#/iscritti/${s.iscritto_id}">${esc(s.iscritto)}</a><br><span class="muted small">${esc(s.dettaglio)}</span></span><span class="badge ${s.giorni_alla_scadenza <= 2 ? "ko" : "att"}">${s.giorni_alla_scadenza === 0 ? "oggi" : dataBreve(s.scade_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuna scadenza questa settimana.</p>'}</div>
