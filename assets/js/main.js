@@ -67,29 +67,30 @@ function nuovaPassword() {
 
 /* ------------------------------------------------------------ struttura e percorsi */
 const VOCI = [
-  ["#/", "oggi", "Oggi"],
-  ["#/iscritti", "iscritti", "Iscritti"],
-  ["#/accessi", "accessi", "Accessi"],
-  ["#/app", "app", "App iscritti"],
-  ["#/statistiche", "stat", "Statistiche", true],
-  ["#/impostazioni", "imp", "Impostazioni", true],
+  ["#/", "oggi", "Oggi", false, "Ogni giorno"],
+  ["#/iscritti", "iscritti", "Iscritti", false, "Ogni giorno"],
+  ["#/accessi", "accessi", "Accessi", false, "Ogni giorno"],
+  ["#/app", "app", "App iscritti", false, "Gestione"],
+  ["#/statistiche", "stat", "Statistiche", true, "Gestione"],
+  ["#/impostazioni", "imp", "Impostazioni", true, "Gestione"],
 ];
 
 function guscio(contenuto, attivo) {
   return `<div class="shell">
     <aside class="side">
       <div class="marchio"><span class="barre"><i></i><i></i><i></i></span><span>Pegli<small>Gestionale</small></span></div>
-      <nav class="nav">${VOCI.filter((v) => !v[3] || proprietario()).map(([h, i, t]) =>
-        `<a href="${h}"${attivo === h ? ' aria-current="page"' : ""}>${ic(i)}<span>${t}</span></a>`).join("")}<a href="#" class="solo-tel" data-logout>${ic("esci")}<span>Esci</span></a></nav>
-      <div class="chi"><b>${esc(stato.io.nome)}</b><span class="muted">${esc(stato.io.ruolo)}</span><br>
-        <a href="#" data-logout class="muted small">Esci</a></div>
+      <form class="ricerca-side" id="ricerca-side" role="search">${ic("cerca")}<input name="q" type="search" placeholder="Cerca iscritto…" aria-label="Cerca un iscritto" autocomplete="off"></form>
+      <nav class="nav">${VOCI.filter((v) => !v[3] || proprietario()).map(([h, i, t, , g], n, tutte) =>
+        `${!n || tutte[n - 1][4] !== g ? `<span class="nav-gruppo">${g}</span>` : ""}<a href="${h}"${attivo === h ? ' aria-current="page"' : ""}>${ic(i)}<span>${t}</span></a>`).join("")}<a href="#" class="solo-tel" data-logout>${ic("esci")}<span>Esci</span></a></nav>
+      <div class="chi"><span class="avatar">${esc((stato.io.nome || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase())}</span>
+        <div><b>${esc(stato.io.nome)}</b><a href="#" data-logout>Esci</a></div></div>
     </aside>
     <main class="main" id="main">${contenuto}</main></div>`;
 }
 
 async function instrada() {
   clearInterval(stato.timer);
-  const h = location.hash || "#/";
+  const h = (location.hash || "#/").split("?")[0];
   const [, sez, id, extra] = h.split("/");
   const pagine = {
     "": [paginaOggi, "#/"],
@@ -104,11 +105,19 @@ async function instrada() {
   const [fn, voce] = pagine[sez || ""] || pagine[""];
   app.innerHTML = guscio('<div class="caricamento" style="min-height:50vh"><span class="barre"><i></i><i></i><i></i></span></div>', voce);
   $$("[data-logout]").forEach((l) => l.addEventListener("click", async (e) => { e.preventDefault(); await db.auth.signOut(); }));
+  $("#ricerca-side").addEventListener("submit", (e) => { e.preventDefault(); cercaIscritto(e.target.q.value); e.target.reset(); });
   window.scrollTo(0, 0);
   try { await fn(); } catch (e) {
     errore(e);
     $("#main").innerHTML = `<div class="card"><h2>Non riesco a caricare i dati</h2><p class="muted">${esc(e.message || e)}</p></div>`;
   }
 }
+
+/* ricerca veloce: porta all'elenco iscritti già filtrato */
+export function cercaIscritto(t) {
+  const v = String(t || "").trim();
+  location.hash = "#/iscritti" + (v ? "?q=" + encodeURIComponent(v) : "");
+}
+window.cercaIscritto = cercaIscritto;
 
 avvio().catch((e) => { errore(e); mostraLogin(); });

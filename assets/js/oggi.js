@@ -20,7 +20,8 @@ async function paginaOggi() {
   $("#main").innerHTML = `
     <div class="testa"><div><h1>Oggi</h1><p class="muted">${new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}</p></div>
       <div class="azioni"><a class="btn" href="#/iscritti/nuovo">${ic("piu")} Nuovo iscritto</a></div></div>
-    <div class="griglia g4" style="margin-bottom:16px">
+    <form class="cerca" id="cerca-oggi" role="search" style="margin-bottom:18px">${ic("cerca")}<input name="q" type="search" placeholder="Cerca un iscritto per nome, cognome, telefono o codice fiscale" aria-label="Cerca un iscritto" autocomplete="off"></form>
+    <div class="griglia g4" style="margin-bottom:18px">
       <div class="card kpi oro"><b class="num">${dentro.length}</b><span>in palestra adesso</span></div>
       <div class="card kpi"><b class="num">${presenze.length}</b><span>entrate oggi</span></div>
       <div class="card kpi"><b class="num">${nAttivi ?? "—"}</b><span>iscritti con abbonamento valido</span></div>
@@ -48,6 +49,7 @@ async function paginaOggi() {
         ${ultimi.length ? tabellaAccessi(ultimi) : '<p class="muted">Nessun passaggio oggi.</p>'}</div>
     </div>`;
 
+  $("#cerca-oggi").addEventListener("submit", (e) => { e.preventDefault(); window.cercaIscritto(e.target.q.value); });
   const f = $("#f-entrata");
   f.addEventListener("submit", async (e) => {
     e.preventDefault();

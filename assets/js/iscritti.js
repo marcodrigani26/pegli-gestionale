@@ -9,6 +9,8 @@ let filtroIscritti = "tutti";
 let cercaIscritti = "";
 
 async function paginaIscritti() {
+  const daRicerca = new URLSearchParams((location.hash.split("?")[1]) || "").get("q");
+  if (daRicerca != null) { cercaIscritti = daRicerca; filtroIscritti = "tutti"; }
   $("#main").innerHTML = `
     <div class="testa"><div><h1>Iscritti</h1><p class="muted" id="conteggio"></p></div>
       <div class="azioni"><button class="btn vuoto" id="esporta">Esporta CSV</button><a class="btn" href="#/iscritti/nuovo">${ic("piu")} Nuovo iscritto</a></div></div>
