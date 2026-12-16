@@ -2,7 +2,7 @@ import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataB
 
 /* ------------------------------------------------------------ IMPOSTAZIONI */
 async function paginaImpostazioni() {
-  if (!proprietario()) { location.hash = "#/"; return; }
+  const modifica = proprietario();   // lo staff vede listino e impostazioni ma non li cambia
   const [tipi, ctrl, utenti, extra] = await Promise.all([
     q(db.from("tipi_abbonamento").select("*").order("in_vendita", { ascending: false }).order("ordine").order("nome")),
     q(db.from("tipi_controllo").select("*").order("nome")),
@@ -11,7 +11,7 @@ async function paginaImpostazioni() {
   ]);
   const durataTesto = (t) => [t.durata_mesi ? `${t.durata_mesi} ${t.durata_mesi === 1 ? "mese" : "mesi"}` : "", t.durata_giorni ? `${t.durata_giorni} giorni` : "", t.ingressi ? `${t.ingressi} ingressi` : ""].filter(Boolean).join(" · ");
   $("#main").innerHTML = `
-    <div class="testa"><div><h1>Impostazioni</h1><p class="muted">Solo il proprietario vede questa pagina.</p></div></div>
+    <div class="testa"><div><h1>Impostazioni</h1><p class="muted">${modifica ? "Listino, controlli e accessi dello staff." : "Le modifiche le fa solo il proprietario."}</p></div></div>
     <div class="griglia">
       <div class="card"><h2>Listino abbonamenti <button class="btn piccolo" id="n-tipo">${ic("piu")} Nuovo tipo</button></h2>
         ${tipi.length ? `<div class="tab-wrap"><table><thead><tr><th>Nome</th><th>Durata</th><th>Corsi</th><th class="r">Prezzo</th><th>In vendita</th><th></th></tr></thead><tbody>
@@ -59,6 +59,11 @@ async function paginaImpostazioni() {
     await q(t.id ? db.from("tipi_abbonamento").update(v).eq("id", t.id) : db.from("tipi_abbonamento").insert(v));
     toast("Listino aggiornato."); paginaImpostazioni();
   });
+  if (!modifica) {
+    $$("#main button").forEach((b) => b.remove());
+    $$("#main input, #main select").forEach((c) => { c.disabled = true; });
+    return;
+  }
   $("#n-tipo").addEventListener("click", () => formTipo());
   $$("[data-tipo]").forEach((b) => b.addEventListener("click", () => formTipo(tipi.find((t) => t.id === +b.dataset.tipo))));
 

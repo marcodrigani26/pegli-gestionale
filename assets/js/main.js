@@ -36,8 +36,11 @@ async function avvio() {
   instrada();
 }
 
-// Si entra solo con la password della palestra: l'account è unico ("Reception Pegli").
+// Si entra solo con la password. Due accessi:
+// - proprietario ("Reception Pegli"): vede tutto;
+// - staff ("Staff Pegli"): tutto tranne incassi e rinnovi mensili/annuali.
 const EMAIL_PALESTRA = "reception@pegli-gestionale.app";
+const EMAIL_STAFF = "staff@pegli-gestionale.app";
 
 function mostraLogin(msg = "") {
   clearInterval(stato.timer);
@@ -55,7 +58,8 @@ function mostraLogin(msg = "") {
     e.preventDefault();
     const err = $("#login-err"); err.hidden = true;
     const b = $("button[type=submit]", f); b.disabled = true;
-    const { error } = await db.auth.signInWithPassword({ email: EMAIL_PALESTRA, password: f.password.value });
+    let { error } = await db.auth.signInWithPassword({ email: EMAIL_PALESTRA, password: f.password.value });
+    if (error && !/rate|many/i.test(error.message)) ({ error } = await db.auth.signInWithPassword({ email: EMAIL_STAFF, password: f.password.value }));
     b.disabled = false;
     if (error) { err.textContent = /rate|many/i.test(error.message) ? "Troppi tentativi: aspetta qualche minuto." : "Password non corretta."; err.hidden = false; f.password.select(); return; }
     avvio();
@@ -87,8 +91,8 @@ const VOCI = [
   ["#/iscritti", "iscritti", "Iscritti", false, "Ogni giorno"],
   ["#/accessi", "accessi", "Accessi", false, "Ogni giorno"],
   ["#/app", "app", "App iscritti", false, "Gestione"],
-  ["#/statistiche", "stat", "Statistiche", true, "Gestione"],
-  ["#/impostazioni", "imp", "Impostazioni", true, "Gestione"],
+  ["#/statistiche", "stat", "Statistiche", false, "Gestione"],
+  ["#/impostazioni", "imp", "Impostazioni", false, "Gestione"],
 ];
 
 function guscio(contenuto, attivo) {
@@ -99,7 +103,7 @@ function guscio(contenuto, attivo) {
       <nav class="nav">${VOCI.filter((v) => !v[3] || proprietario()).map(([h, i, t, , g], n, tutte) =>
         `${!n || tutte[n - 1][4] !== g ? `<span class="nav-gruppo">${g}</span>` : ""}<a href="${h}"${attivo === h ? ' aria-current="page"' : ""}>${ic(i)}<span>${t}</span></a>`).join("")}<a href="#" class="solo-tel" data-logout>${ic("esci")}<span>Esci</span></a></nav>
       <div class="chi"><span class="avatar">${esc((stato.io.nome || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase())}</span>
-        <div><b>${esc(stato.io.nome)}</b><a href="#" data-logout>Esci</a></div></div>
+        <div><b>${esc(stato.io.nome)}</b><span class="ruolo">${proprietario() ? "Proprietario" : "Staff"}</span> · <a href="#" data-logout>Esci</a></div></div>
     </aside>
     <main class="main"><div class="barra-alta"><button type="button" class="tema-btn" data-tema-btn></button></div>
       <div id="main">${contenuto}</div></main></div>`;
