@@ -52,9 +52,10 @@ async function paginaOggi() {
           <p id="esito-entrata" class="small"></p></form></div>
       <div class="card"><h2>In palestra adesso <span class="badge neutro">${dentro.length}</span></h2>
         ${dentro.length ? `<ul class="lista">${dentro.map((p) => `<li><span><a href="#/iscritti/${p.iscritto_id}">${esc(p.iscritto)}</a>${prove.has(p.iscritto_id) ? ' <span class="badge att">prova</span>' : ""}</span><span class="muted small">dalle ${ora(p.entrata)}${prove.has(p.iscritto_id) ? ` <button class="btn piccolo vuoto" data-esci="${p.iscritto_id}">Registra uscita</button>` : ""}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuno in sala in questo momento.</p>'}</div>
-      <div class="card" style="grid-column:1/-1"><h2>Prenotazioni corsi</h2>
-        <div class="giorni-pren" role="tablist">${Array.from({ length: GIORNI_PREN }, (_, i) => { const g = piuGiorni(oggi, i); const n = pren.filter((p) => p.data === g).length;
-          return `<button type="button" class="giorno-pren${g === giornoPren(oggi) ? " att" : ""}" data-giorno="${g}" role="tab"><span>${i === 0 ? "Oggi" : i === 1 ? "Domani" : etichettaGiorno(g)}</span><b>${n}</b></button>`; }).join("")}</div>
+      <div class="card pren-card" style="grid-column:1/-1">
+        <div class="pren-testa"><h2>Prenotazioni corsi</h2><span id="pren-riassunto" class="muted small"></span></div>
+        <div class="giorni-pren" role="tablist" aria-label="Giorno">${Array.from({ length: GIORNI_PREN }, (_, i) => { const g = piuGiorni(oggi, i); const n = pren.filter((p) => p.data === g).length; const d = new Date(g + "T12:00");
+          return `<button type="button" class="giorno-pren" data-giorno="${g}" role="tab"><small>${i === 0 ? "Oggi" : i === 1 ? "Domani" : d.toLocaleDateString("it-IT", { weekday: "short" })}</small><b>${d.getDate()}</b>${n ? `<i>${n}</i>` : '<i class="zero">0</i>'}</button>`; }).join("")}</div>
         <div id="lezioni-pren"></div></div>
       ${tutto ? `<div class="card"><h2>Scadenze nei prossimi 7 giorni</h2>
         ${scadenze.length ? `<ul class="lista">${scadenze.map((s) => `<li><span><a href="#/iscritti/${s.iscritto_id}">${esc(s.iscritto)}</a><br><span class="muted small">${esc(s.dettaglio)}</span></span><span class="badge ${s.giorni_alla_scadenza <= 2 ? "ko" : "att"}">${s.giorni_alla_scadenza === 0 ? "oggi" : dataBreve(s.scade_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuna scadenza questa settimana.</p>'}</div>
@@ -66,7 +67,38 @@ async function paginaOggi() {
 
   const disegnaPren = () => {
     const g = giornoPren(oggi);
-    $$(".giorno-pren").forEach((b) => b.classList.toggle("att", b.dataset.giorno === g));
+    $$(".giorno-pren").forEach((b) => { const on = b.dataset.giorno === g; b.classList.toggle("att", on); b.setAttribute("aria-selected", on); });
+    const dow = ((new Date(g + "T12:00").getDay() + 6) % 7) + 1;
+    const delGiorno = pren.filter((p) => p.data === g);
+    const hm = (t) => (t || "").slice(0, 5);
+    const lezioni = orario.filter((o) => o.giorno === dow).map((o) => ({ ...o }));
+    delGiorno.forEach((p) => { if (!lezioni.some((l) => l.corso === p.corso && hm(l.ora) === hm(p.ora))) lezioni.push({ corso: p.corso, ora: p.ora, fine: null }); });
+    lezioni.sort((a, b) => a.ora.localeCompare(b.ora));
+    const maxPosti = Object.fromEntries((posti || []).map((x) => [x.corso, x.posti]));
+    // oggi: le lezioni finite si attenuano e la prossima si evidenzia
+    const adesso = g === oggi ? new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }) : null;
+    const finita = (l) => adesso && hm(l.fine || l.ora) <= adesso;
+    const prossima = adesso ? lezioni.find((l) => !finita(l)) : null;
+    $("#pren-riassunto").textContent = lezioni.length ? `${lezioni.length} ${lezioni.length === 1 ? "corso" : "corsi"} · ${delGiorno.length} ${delGiorno.length === 1 ? "prenotato" : "prenotati"}` : "";
+    $("#lezioni-pren").innerHTML = lezioni.length ? `<ol class="lezioni">${lezioni.map((l) => {
+      const chi = delGiorno.filter((p) => p.corso === l.corso && hm(p.ora) === hm(l.ora));
+      const max = maxPosti[l.corso];
+      const pieno = max && chi.length >= max;
+      const stato = finita(l) ? "finita" : l === prossima ? "prossima" : "";
+      return `<li class="lezione ${stato}">
+        <div class="lez-ora"><b>${hm(l.ora)}</b>${l.fine ? `<span>${hm(l.fine)}</span>` : ""}</div>
+        <div class="lez-corpo">
+          <div class="lez-testa"><h3>${esc(l.corso)}</h3>
+            ${stato === "prossima" ? '<span class="badge att">prossima</span>' : stato === "finita" ? '<span class="badge neutro">finita</span>' : ""}
+            <span class="lez-conta${pieno ? " pieno" : ""}">${chi.length}${max ? `<small>/${max}</small>` : ""} <small>${pieno ? "completo" : chi.length === 1 ? "prenotato" : "prenotati"}</small></span></div>
+          ${max ? `<div class="lez-barra${pieno ? " pieno" : ""}"><i style="width:${Math.min(100, Math.round((chi.length / max) * 100))}%"></i></div>` : ""}
+          ${chi.length ? `<ul class="persone">${chi.map((p) => { const n = p.iscritti || {};
+            return `<li><a class="persona" href="#/iscritti/${p.iscritto_id}"><span class="mini-av">${esc(iniziali(n.nome, n.cognome).toUpperCase())}</span><span>${esc(n.nome ? `${n.nome} ${n.cognome}` : "Iscritto")}</span></a>${n.telefono ? `<a class="tel-btn" href="tel:${esc(n.telefono)}" title="Chiama ${esc(n.telefono)}" aria-label="Chiama ${esc(n.nome || "")}">${ic("tel")}</a>` : ""}</li>`; }).join("")}</ul>`
+            : '<p class="lez-vuota">Ancora nessuna prenotazione</p>'}
+        </div></li>`;
+    }).join("")}</ol>` : `<div class="pren-vuoto">${ic("orologio")}<p>Nessun corso in programma ${g === oggi ? "oggi" : "questo giorno"}.</p></div>`;
+  };
+  $$(".giorno-pren").forEach((b) => b.classList.toggle("att", b.dataset.giorno === g));
     const dow = ((new Date(g + "T12:00").getDay() + 6) % 7) + 1;
     const delGiorno = pren.filter((p) => p.data === g);
     const lezioni = orario.filter((o) => o.giorno === dow).map((o) => ({ ...o }));

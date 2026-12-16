@@ -264,11 +264,53 @@ input,select,textarea{min-width:0;max-width:100%}
 .scelta span{display:flex;flex-direction:column;gap:2px;font-size:.88rem;color:var(--testo-2)}
 .scelta b{color:var(--testo);font-size:.95rem}
 .scelta:has(input:checked){border-color:var(--oro);background:var(--att-fondo)}
-/* prenotazioni corsi in Oggi */
-.giorni-pren{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
-.giorno-pren{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;padding:8px 10px;border:1px solid var(--bordo-forte);border-radius:10px;background:none;color:var(--testo-2);font:inherit;font-size:.82rem;cursor:pointer;text-transform:capitalize}
-.giorno-pren b{font-size:1.05rem;color:var(--testo)}
-.giorno-pren.att{border-color:var(--oro);background:var(--att-fondo);color:var(--testo)}
-.lezioni{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.lezione{border:1px solid var(--linea);border-radius:10px;padding:12px 14px}
-.lez-testa{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
+/* prenotazioni corsi in Oggi (colore Mare = sala corsi) */
+:root{--mare:#3F8F8B;--mare-chiaro:#69B4B1;--mare-fondo:#E6F2F1}
+:root[data-tema=scuro]{--mare:#69B4B1;--mare-chiaro:#69B4B1;--mare-fondo:rgba(105,180,177,.12)}
+.pren-testa{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pren-testa h2{margin-bottom:0}
+.giorni-pren{display:grid;grid-template-columns:repeat(7,minmax(64px,1fr));gap:6px;overflow-x:auto;margin:14px 0 18px;padding-bottom:2px}
+.giorno-pren{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px 8px;border:1px solid var(--bordo);border-radius:12px;background:var(--superficie-2);color:var(--testo-3);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.giorno-pren:hover{border-color:var(--bordo-forte)}
+.giorno-pren small{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.giorno-pren b{font-family:var(--f-t);font-size:1.45rem;line-height:1.1;color:var(--testo)}
+.giorno-pren i{font-style:normal;font-size:.72rem;font-weight:700;min-width:20px;padding:1px 7px;border-radius:99px;background:var(--mare-fondo);color:var(--mare)}
+.giorno-pren i.zero{background:none;color:var(--testo-3);font-weight:500}
+.giorno-pren.att{border-color:var(--oro);background:var(--att-fondo);box-shadow:0 0 0 1px var(--oro) inset}
+.giorno-pren.att small{color:var(--att)}
+:root[data-tema=scuro] .giorno-pren.att{background:rgba(226,157,62,.12)}
+:root[data-tema=scuro] .giorno-pren.att small{color:var(--oro)}
+.lezioni{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.lezione{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:14px 16px;border:1px solid var(--bordo);border-left:4px solid var(--mare-chiaro);border-radius:12px;background:var(--superficie)}
+.lezione.prossima{border-color:var(--oro);border-left-color:var(--oro);box-shadow:0 2px 12px rgba(226,157,62,.12)}
+.lezione.finita{opacity:.55}
+.lez-ora{display:flex;flex-direction:column;line-height:1.15}
+.lez-ora b{font-family:var(--f-t);font-size:1.3rem;font-weight:600;color:var(--testo)}
+.lez-ora span{font-size:.78rem;color:var(--testo-3)}
+.lez-corpo{min-width:0}
+.lez-testa{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lez-testa h3{font-size:1.02rem;text-transform:uppercase;letter-spacing:.02em;margin:0;margin-right:auto}
+.lez-conta{font-family:var(--f-t);font-size:1.15rem;font-weight:600;color:var(--mare)}
+.lez-conta small{font-family:var(--f-b);font-size:.75rem;font-weight:500;color:var(--testo-3)}
+.lez-conta.pieno{color:var(--ko)}
+.lez-barra{height:5px;border-radius:9px;background:var(--bordo);margin:10px 0 2px;overflow:hidden}
+.lez-barra i{display:block;height:100%;border-radius:9px;background:var(--mare-chiaro)}
+.lez-barra.pieno i{background:var(--ko)}
+.persone{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.persone li{display:flex;align-items:center;border:1px solid var(--bordo);border-radius:99px;background:var(--superficie-2)}
+.persona{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;color:var(--testo);text-decoration:none;font-size:.9rem;font-weight:500}
+.persona:hover{color:var(--oro-600)}
+.mini-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--mare-fondo);color:var(--mare);font-family:var(--f-t);font-size:.75rem;font-weight:600;flex:none}
+.tel-btn{display:grid;place-items:center;width:30px;height:30px;margin-right:3px;border-radius:50%;color:var(--testo-3)}
+.tel-btn:hover{background:var(--mare-fondo);color:var(--mare)}
+.tel-btn svg{width:16px;height:16px}
+.lez-vuota{margin:10px 0 0;font-size:.85rem;color:var(--testo-3)}
+.pren-vuoto{display:flex;align-items:center;gap:12px;padding:22px;border:1px dashed var(--bordo-forte);border-radius:12px;color:var(--testo-3)}
+.pren-vuoto svg{width:24px;height:24px;flex:none}
+.pren-vuoto p{margin:0}
+@media (max-width:600px){
+  .giorni-pren{grid-template-columns:repeat(7,64px)}
+  .lezione{grid-template-columns:1fr;gap:6px;padding:12px 14px}
+  .lez-ora{flex-direction:row;align-items:baseline;gap:6px}
+  .lez-ora span::before{content:"– "}
+}
