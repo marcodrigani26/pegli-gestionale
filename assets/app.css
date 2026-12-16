@@ -213,7 +213,8 @@ dialog optgroup{font-style:normal;font-weight:700}
   .nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .nav{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
   .nav::-webkit-scrollbar{display:none}
-  .nav a{flex:1 0 auto;min-width:56px;padding:7px 4px}
+  .nav a{flex:1 0 auto;min-width:56px;padding:9px 4px 7px}
+  .nav a[aria-current]::before{top:0}
   .nav .solo-tel{display:flex}
   .main{padding:20px 14px 104px}
   .g2,.g3{grid-template-columns:1fr}
