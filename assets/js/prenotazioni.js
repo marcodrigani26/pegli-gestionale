@@ -30,10 +30,10 @@ function htmlLezioni({ g, oggi, orario, posti, pren, gestisci = false }) {
         <div class="lez-testa"><h3>${esc(l.corso)}</h3>
           ${st === "prossima" ? '<span class="badge att">prossima</span>' : st === "finita" ? '<span class="badge neutro">finita</span>' : ""}
           <span class="lez-conta${pieno ? " pieno" : ""}">${chi.length}${max ? `<small>/${max}</small>` : ""} <small>${pieno ? "completo" : chi.length === 1 ? "prenotato" : "prenotati"}</small></span>
-          ${prenotabile ? `<button type="button" class="btn piccolo" data-prenota="${esc(l.corso)}|${hm(l.ora)}">${ic("piu")} Prenota</button>` : ""}</div>
+</div>
         ${max ? `<div class="lez-barra${pieno ? " pieno" : ""}"><i style="width:${Math.min(100, Math.round((chi.length / max) * 100))}%"></i></div>` : ""}
-        ${chi.length ? `<ul class="persone">${chi.map((p) => { const n = p.iscritti || {};
-          return `<li><a class="persona" href="#/iscritti/${p.iscritto_id}"><span class="mini-av">${esc(iniziali(n.nome, n.cognome).toUpperCase())}</span><span>${esc(n.nome ? `${n.nome} ${n.cognome}` : "Iscritto")}</span></a>${n.telefono ? `<a class="tel-btn" href="tel:${esc(n.telefono)}" title="Chiama ${esc(n.telefono)}" aria-label="Chiama ${esc(n.nome || "")}">${ic("tel")}</a>` : ""}${gestisci && st !== "finita" && p.id ? `<button type="button" class="tel-btn togli-btn" data-togli="${p.id}" title="Togli la prenotazione" aria-label="Togli la prenotazione di ${esc(n.nome || "")}">${ic("x")}</button>` : ""}</li>`; }).join("")}</ul>`
+        ${chi.length || prenotabile ? `<ul class="persone">${chi.map((p) => { const n = p.iscritti || {};
+          return `<li><a class="persona" href="#/iscritti/${p.iscritto_id}"><span class="mini-av">${esc(iniziali(n.nome, n.cognome).toUpperCase())}</span><span>${esc(n.nome ? `${n.nome} ${n.cognome}` : "Iscritto")}</span></a>${n.telefono ? `<a class="tel-btn" href="tel:${esc(n.telefono)}" title="Chiama ${esc(n.telefono)}" aria-label="Chiama ${esc(n.nome || "")}">${ic("tel")}</a>` : ""}${gestisci && st !== "finita" && p.id ? `<button type="button" class="tel-btn togli-btn" data-togli="${p.id}" title="Togli la prenotazione" aria-label="Togli la prenotazione di ${esc(n.nome || "")}">${ic("x")}</button>` : ""}</li>`; }).join("")}${prenotabile ? `<li class="aggiungi"><button type="button" data-prenota="${esc(l.corso)}|${hm(l.ora)}">${ic("piu")} Prenota${chi.length ? "" : " qualcuno"}</button></li>` : ""}</ul>`
           : '<p class="lez-vuota">Ancora nessuna prenotazione</p>'}
       </div></li>`;
   }).join("")}</ol>` };
