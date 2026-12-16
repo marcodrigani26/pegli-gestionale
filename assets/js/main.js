@@ -7,6 +7,22 @@ import { paginaStatistiche } from "./statistiche.js";
 import { paginaImpostazioni } from "./impostazioni.js";
 import { paginaApp } from "./appiscritti.js";
 
+/* ------------------------------------------------------------ tema chiaro / scuro (scelto da chi usa questo dispositivo) */
+const TEMA_KEY = "pfc-gestionale-tema";
+const temaOra = () => { try { return localStorage.getItem(TEMA_KEY) === "scuro" ? "scuro" : "chiaro"; } catch (e) { return "chiaro"; } };
+function applicaTema(t) {
+  if (t === "scuro") document.documentElement.dataset.tema = "scuro"; else delete document.documentElement.dataset.tema;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "scuro" ? "#0A0908" : "#F6F3EE";
+  $$("[data-tema-btn]").forEach((b) => { b.innerHTML = t === "scuro" ? `${ic("sole")}<span>Tema chiaro</span>` : `${ic("luna")}<span>Tema scuro</span>`; b.setAttribute("aria-label", t === "scuro" ? "Passa al tema chiaro" : "Passa al tema scuro"); });
+}
+applicaTema(temaOra());
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-tema-btn]")) return;
+  const t = temaOra() === "scuro" ? "chiaro" : "scuro";
+  try { localStorage.setItem(TEMA_KEY, t); } catch (x) {}
+  applicaTema(t);
+});
+
 /* ------------------------------------------------------------ accesso */
 async function avvio() {
   const { data: { session } } = await db.auth.getSession();
@@ -84,8 +100,10 @@ function guscio(contenuto, attivo) {
         `${!n || tutte[n - 1][4] !== g ? `<span class="nav-gruppo">${g}</span>` : ""}<a href="${h}"${attivo === h ? ' aria-current="page"' : ""}>${ic(i)}<span>${t}</span></a>`).join("")}<a href="#" class="solo-tel" data-logout>${ic("esci")}<span>Esci</span></a></nav>
       <div class="chi"><span class="avatar">${esc((stato.io.nome || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase())}</span>
         <div><b>${esc(stato.io.nome)}</b><a href="#" data-logout>Esci</a></div></div>
+      <button type="button" class="tema-btn" data-tema-btn></button>
     </aside>
-    <main class="main" id="main">${contenuto}</main></div>`;
+    <main class="main" id="main">${contenuto}</main>
+    <button type="button" class="tema-btn tema-tel" data-tema-btn></button></div>`;
 }
 
 async function instrada() {
@@ -105,6 +123,7 @@ async function instrada() {
   const [fn, voce] = pagine[sez || ""] || pagine[""];
   app.innerHTML = guscio('<div class="caricamento" style="min-height:50vh"><span class="barre"><i></i><i></i><i></i></span></div>', voce);
   $$("[data-logout]").forEach((l) => l.addEventListener("click", async (e) => { e.preventDefault(); await db.auth.signOut(); }));
+  applicaTema(temaOra());
   $("#ricerca-side").addEventListener("submit", (e) => { e.preventDefault(); cercaIscritto(e.target.q.value); e.target.reset(); });
   window.scrollTo(0, 0);
   try { await fn(); } catch (e) {
