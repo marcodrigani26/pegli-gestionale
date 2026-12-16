@@ -4,6 +4,22 @@ import { stato, db, esc, $, $$, oggiISO, piuGiorni, data, iniziali, proprietario
    Usato dalla pagina Prenotazioni e dal riquadro di Oggi. Colore Mare = sala corsi. */
 const hm = (t) => (t || "").slice(0, 5);
 const giornoSett = (g) => ((new Date(g + "T12:00").getDay() + 6) % 7) + 1;   // 1 = lunedì
+// lezioni con l'elenco dei nomi aperto (resta aperto quando la pagina si aggiorna)
+const aperte = () => { try { return new Set(JSON.parse(sessionStorage.getItem("pfc-lez-aperte") || "[]")); } catch { return new Set(); } };
+function apriChiudi(li) {
+  const k = li.dataset.lez, set = aperte();
+  const on = li.classList.toggle("aperta");
+  on ? set.add(k) : set.delete(k);
+  sessionStorage.setItem("pfc-lez-aperte", JSON.stringify([...set]));
+  const b = li.querySelector("[data-apri]"); if (b) b.setAttribute("aria-expanded", on);
+}
+// clic sul numero (o sul titolo della lezione) = mostra o nasconde i nomi
+function gestisciApri(e) {
+  if (e.target.closest("a,[data-prenota],[data-togli]")) return false;
+  const t = e.target.closest("[data-apri],.lez-testa"); if (!t) return false;
+  const li = t.closest(".lezione"); if (!li || !li.querySelector(".persone li:not(.aggiungi)")) return false;
+  apriChiudi(li); return true;
+}
 const ADESSO = () => new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 
 // lezioni del giorno g con i prenotati; con gestisci=true compaiono "Prenota" e "togli"
@@ -31,12 +47,15 @@ function htmlLezioni({ g, oggi, orario, posti, pren, gestisci = false, soloPreno
     const pieno = max && chi.length >= max;
     const st = finita(l) ? "finita" : prossima && hm(l.ora) === hm(prossima.ora) ? "prossima" : "";
     const prenotabile = gestisci && st !== "finita" && !pieno && l.fine;   // solo lezioni in orario, non finite, con posti
-    return `<li class="lezione ${st}">
+    const chiave = `${g}|${l.corso}|${hm(l.ora)}`;
+    const aperta = chi.length && aperte().has(chiave);
+    return `<li class="lezione ${st}${aperta ? " aperta" : ""}" data-lez="${esc(chiave)}">
       <div class="lez-ora"><b>${hm(l.ora)}</b>${l.fine ? `<span>${hm(l.fine)}</span>` : ""}</div>
       <div class="lez-corpo">
         <div class="lez-testa"><h3>${esc(l.corso)}</h3>
           ${st === "prossima" ? '<span class="badge att">prossima</span>' : st === "finita" ? '<span class="badge neutro">finita</span>' : ""}
-          <span class="lez-conta${pieno ? " pieno" : ""}">${chi.length}${max ? `<small>/${max}</small>` : ""} <small>${pieno ? "completo" : chi.length === 1 ? "prenotato" : "prenotati"}</small></span>
+          ${chi.length ? `<button type="button" class="lez-conta apri${pieno ? " pieno" : ""}" data-apri aria-expanded="${!!aperta}" title="Mostra o nascondi i nomi">${chi.length}${max ? `<small>/${max}</small>` : ""} <small>${pieno ? "completo" : chi.length === 1 ? "prenotato" : "prenotati"}</small><svg class="freccia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+            : `<span class="lez-conta">0${max ? `<small>/${max}</small>` : ""} <small>prenotati</small></span>`}
 </div>
         ${max ? `<div class="lez-barra${pieno ? " pieno" : ""}"><i style="width:${Math.min(100, Math.round((chi.length / max) * 100))}%"></i></div>` : ""}
         ${chi.length || prenotabile ? `<ul class="persone">${chi.map((p) => { const n = p.iscritti || {};
@@ -95,6 +114,7 @@ async function paginaPrenotazioni() {
   disegna();
 
   $("#main").onclick = async (e) => {
+    if (gestisciApri(e)) return;
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.giorno) { scelto = b.dataset.giorno; disegna(); }
     else if (b.dataset.sett) { sett += +b.dataset.sett; scelto = null; b.disabled = true; try { await aggiorna(); } catch (err) { errore(err); } }
@@ -142,4 +162,4 @@ async function apriPrenota(corso, g, oraL, dopo) {
   }));
 }
 
-export { paginaPrenotazioni, htmlLezioni, htmlGiorni };
+export { paginaPrenotazioni, htmlLezioni, htmlGiorni, gestisciApri };

@@ -361,3 +361,12 @@ dialog:has(.pren-dialogo){width:min(540px,94vw);max-width:94vw}
   .mini-av{width:24px;height:24px;font-size:.66rem}
   .tel-btn{width:28px;height:28px;margin-right:1px}
 }
+/* nomi nascosti finché non si tocca il numero */
+.lezione:not(.aperta) .persone li:not(.aggiungi){display:none}
+.lezione:not(.aperta) .persone:not(:has(.aggiungi)){display:none}
+.lezione:has(.persone li:not(.aggiungi)) .lez-testa{cursor:pointer}
+.lez-conta.apri{display:inline-flex;align-items:center;gap:4px;padding:5px 10px 5px 12px;border:1px solid var(--bordo);border-radius:99px;background:var(--mare-fondo);cursor:pointer;font-family:var(--f-t);font-size:1.15rem;font-weight:600;color:var(--mare);line-height:1}
+.lez-conta.apri:hover{border-color:var(--mare-chiaro)}
+.lez-conta.apri.pieno{background:var(--ko-fondo);color:var(--ko)}
+.lez-conta .freccia{width:16px;height:16px;transition:transform .2s}
+.lezione.aperta .lez-conta .freccia{transform:rotate(180deg)}

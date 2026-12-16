@@ -1,5 +1,5 @@
 import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataBreve, ora, quando, euro, mese, durata, iniziali, proprietario, toast, errore, q, IC, ic, badgeSituazione, badgeStato, tabellaAccessi, scaricaCSV, dialogo } from "./base.js";
-import { htmlLezioni } from "./prenotazioni.js";
+import { htmlLezioni, gestisciApri } from "./prenotazioni.js";
 
 /* ------------------------------------------------------------ OGGI */
 async function paginaOggi() {
@@ -66,6 +66,7 @@ async function paginaOggi() {
     $("#lezioni-pren").innerHTML = r.html;
   };
   disegnaPren();
+  $("#lezioni-pren").addEventListener("click", gestisciApri);
 
   $("#cerca-oggi").addEventListener("submit", (e) => { e.preventDefault(); window.cercaIscritto(e.target.q.value); });
   const f = $("#f-entrata");
