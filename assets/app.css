@@ -220,3 +220,6 @@ dialog optgroup{font-style:normal;font-weight:700}
 @media (max-width:480px){.g4{grid-template-columns:1fr 1fr}.kpi b{font-size:1.75rem}.kpi{padding:14px 16px}.card{padding:16px}}
 .dati a{color:var(--bronzo);text-decoration:none;font-weight:600}
 .dati a:hover{text-decoration:underline}
+.riga>*,.griglia>*,label.campo{min-width:0}
+input,select,textarea{min-width:0;max-width:100%}
+.main{min-width:0;overflow-x:clip}
