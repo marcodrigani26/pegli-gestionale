@@ -348,3 +348,16 @@ dialog:has(.pren-dialogo){width:min(540px,94vw);max-width:94vw}
 .aggiungi button:hover{background:var(--mare-fondo)}
 .aggiungi svg{width:16px;height:16px}
 .pren-testa + #lezioni-pren{margin-top:14px}
+/* prenotati: griglia ordinata (anche con molte persone) */
+.persone{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.persone li{border-radius:10px;justify-content:space-between;min-width:0;padding-right:2px}
+.persona{flex:1;min-width:0;padding:5px 8px 5px 5px}
+.nome-pren{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.persone li.aggiungi{border-radius:10px}
+.aggiungi button{width:100%;justify-content:center;border-radius:10px}
+@media (max-width:600px){
+  .persone{grid-template-columns:1fr 1fr;gap:5px}
+  .persona{gap:6px;font-size:.84rem;padding:4px 4px 4px 4px}
+  .mini-av{width:24px;height:24px;font-size:.66rem}
+  .tel-btn{width:28px;height:28px;margin-right:1px}
+}

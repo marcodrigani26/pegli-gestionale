@@ -25,7 +25,8 @@ function htmlLezioni({ g, oggi, orario, posti, pren, gestisci = false, soloPreno
   const riassunto = lezioni.length ? `${lezioni.length} ${lezioni.length === 1 ? "corso" : "corsi"} · ${delGiorno.length} ${delGiorno.length === 1 ? "prenotato" : "prenotati"}` : "";
   if (!lezioni.length) return { riassunto, html: `<div class="pren-vuoto">${ic("orologio")}<p>Nessun corso in programma ${g === oggi ? "oggi" : "questo giorno"}.</p></div>` };
   return { riassunto, html: `<ol class="lezioni">${lezioni.map((l) => {
-    const chi = delGiorno.filter((p) => p.corso === l.corso && hm(p.ora) === hm(l.ora));
+    const chi = delGiorno.filter((p) => p.corso === l.corso && hm(p.ora) === hm(l.ora))
+      .sort((x, y) => `${x.iscritti?.cognome} ${x.iscritti?.nome}`.localeCompare(`${y.iscritti?.cognome} ${y.iscritti?.nome}`, "it"));
     const max = maxPosti[l.corso];
     const pieno = max && chi.length >= max;
     const st = finita(l) ? "finita" : prossima && hm(l.ora) === hm(prossima.ora) ? "prossima" : "";
@@ -39,7 +40,7 @@ function htmlLezioni({ g, oggi, orario, posti, pren, gestisci = false, soloPreno
 </div>
         ${max ? `<div class="lez-barra${pieno ? " pieno" : ""}"><i style="width:${Math.min(100, Math.round((chi.length / max) * 100))}%"></i></div>` : ""}
         ${chi.length || prenotabile ? `<ul class="persone">${chi.map((p) => { const n = p.iscritti || {};
-          return `<li><a class="persona" href="#/iscritti/${p.iscritto_id}"><span class="mini-av">${esc(iniziali(n.nome, n.cognome).toUpperCase())}</span><span>${esc(n.nome ? `${n.nome} ${n.cognome}` : "Iscritto")}</span></a>${n.telefono ? `<a class="tel-btn" href="tel:${esc(n.telefono)}" title="Chiama ${esc(n.telefono)}" aria-label="Chiama ${esc(n.nome || "")}">${ic("tel")}</a>` : ""}${gestisci && st !== "finita" && p.id ? `<button type="button" class="tel-btn togli-btn" data-togli="${p.id}" title="Togli la prenotazione" aria-label="Togli la prenotazione di ${esc(n.nome || "")}">${ic("x")}</button>` : ""}</li>`; }).join("")}${prenotabile ? `<li class="aggiungi"><button type="button" data-prenota="${esc(l.corso)}|${hm(l.ora)}">${ic("piu")} Prenota${chi.length ? "" : " qualcuno"}</button></li>` : ""}</ul>`
+          return `<li><a class="persona" href="#/iscritti/${p.iscritto_id}"><span class="mini-av">${esc(iniziali(n.nome, n.cognome).toUpperCase())}</span><span class="nome-pren">${esc(n.nome ? `${n.cognome} ${n.nome}` : "Iscritto")}</span></a>${n.telefono ? `<a class="tel-btn" href="tel:${esc(n.telefono)}" title="Chiama ${esc(n.telefono)}" aria-label="Chiama ${esc(n.nome || "")}">${ic("tel")}</a>` : ""}${gestisci && st !== "finita" && p.id ? `<button type="button" class="tel-btn togli-btn" data-togli="${p.id}" title="Togli la prenotazione" aria-label="Togli la prenotazione di ${esc(n.nome || "")}">${ic("x")}</button>` : ""}</li>`; }).join("")}${prenotabile ? `<li class="aggiungi"><button type="button" data-prenota="${esc(l.corso)}|${hm(l.ora)}">${ic("piu")} Prenota${chi.length ? "" : " qualcuno"}</button></li>` : ""}</ul>`
           : '<p class="lez-vuota">Ancora nessuna prenotazione</p>'}
       </div></li>`;
   }).join("")}</ol>` };
