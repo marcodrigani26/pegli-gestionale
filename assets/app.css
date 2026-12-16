@@ -211,6 +211,9 @@ dialog optgroup{font-style:normal;font-weight:700}
   .nav a{flex-direction:column;gap:3px;padding:7px 2px;font-size:.66rem;flex:1;text-align:center;border-radius:8px}
   .nav a[aria-current]::before{left:25%;right:25%;top:-6px;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
   .nav a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .nav{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:1 0 auto;min-width:56px;padding:7px 4px}
   .nav .solo-tel{display:flex}
   .main{padding:20px 14px 104px}
   .g2,.g3{grid-template-columns:1fr}
