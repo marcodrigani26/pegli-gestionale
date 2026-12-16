@@ -24,14 +24,30 @@ document.addEventListener("click", (e) => {
 });
 
 /* ------------------------------------------------------------ accesso */
+// chi è collegato viene ricordato per questa scheda del browser: il gestionale si apre subito
+// e intanto si ricontrolla l'account in sottofondo.
+const IO_KEY = "pfc-gestionale-io";
+const ioSalvato = () => { try { return JSON.parse(sessionStorage.getItem(IO_KEY) || "null"); } catch (e) { return null; } };
+const salvaIo = (io) => { try { io ? sessionStorage.setItem(IO_KEY, JSON.stringify(io)) : sessionStorage.removeItem(IO_KEY); } catch (e) {} };
+
 async function avvio() {
   const { data: { session } } = await db.auth.getSession();
-  if (!session) return mostraLogin();
-  try {
-    const righe = await q(db.rpc("io"));
-    stato.io = righe && righe[0];
-  } catch (e) { stato.io = null; }
-  if (!stato.io) return mostraLogin("Questo account non è abilitato al gestionale. Chiedi al proprietario di aggiungerti.");
+  if (!session) { salvaIo(null); return mostraLogin(); }
+  const prima = ioSalvato();
+  const controlla = q(db.rpc("io")).then((r) => (r && r[0]) || null, () => null);
+  if (prima && prima.auth === session.user.id) {
+    stato.io = prima; parti();
+    const io = await controlla;
+    if (!io) { salvaIo(null); return mostraLogin("Questo account non è abilitato al gestionale. Chiedi al proprietario di aggiungerti."); }
+    if (io.ruolo !== prima.ruolo) { stato.io = { ...io, auth: session.user.id }; salvaIo(stato.io); instrada(); }
+    return;
+  }
+  const io = await controlla;
+  if (!io) return mostraLogin("Questo account non è abilitato al gestionale. Chiedi al proprietario di aggiungerti.");
+  stato.io = { ...io, auth: session.user.id }; salvaIo(stato.io);
+  parti();
+}
+function parti() {
   if (!avvio.pronto) { addEventListener("hashchange", instrada); avvio.pronto = true; }
   instrada();
 }
@@ -69,7 +85,7 @@ function mostraLogin(msg = "") {
 
 db.auth.onAuthStateChange((evento) => {
   if (evento === "PASSWORD_RECOVERY") nuovaPassword();
-  if (evento === "SIGNED_OUT") { stato.io = null; mostraLogin(); }
+  if (evento === "SIGNED_OUT") { stato.io = null; salvaIo(null); copie.clear(); mostraLogin(); }
 });
 
 function nuovaPassword() {
@@ -111,8 +127,12 @@ function guscio(contenuto, attivo) {
       <div id="main">${contenuto}</div></main></div>`;
 }
 
+// ultima versione di ogni pagina già vista: al ritorno compare subito, poi si aggiorna coi dati nuovi
+const copie = new Map();
+let giro = 0;
 async function instrada() {
   clearInterval(stato.timer);
+  const mio = ++giro;
   const h = (location.hash || "#/").split("?")[0];
   const [, sez, id, extra] = h.split("/");
   const pagine = {
@@ -128,12 +148,20 @@ async function instrada() {
   // staff: solo Oggi, elenco iscritti, nuovo iscritto e scheda (niente modifica dei dati)
   if (!proprietario() && ((sez && sez !== "iscritti") || extra === "modifica")) { location.replace("#/"); return; }
   const [fn, voce] = pagine[sez || ""] || pagine[""];
-  app.innerHTML = guscio('<div class="caricamento" style="min-height:50vh"><span class="barre"><i></i><i></i><i></i></span></div>', voce);
+  const chiave = location.hash || "#/";
+  const copia = copie.get(chiave);
+  app.innerHTML = guscio(copia || '<div class="caricamento" style="min-height:50vh"><span class="barre"><i></i><i></i><i></i></span></div>', voce);
+  if (copia) $("#main").classList.add("in-aggiornamento");
   $$("[data-logout]").forEach((l) => l.addEventListener("click", async (e) => { e.preventDefault(); await db.auth.signOut(); }));
   applicaTema(temaOra());
   $("#ricerca-side").addEventListener("submit", (e) => { e.preventDefault(); cercaIscritto(e.target.q.value); e.target.reset(); });
   window.scrollTo(0, 0);
-  try { await fn(); } catch (e) {
+  try {
+    await fn();
+    if (mio !== giro) return;
+    const m = $("#main");
+    if (m) { m.classList.remove("in-aggiornamento"); copie.set(chiave, m.innerHTML); }
+  } catch (e) {
     errore(e);
     $("#main").innerHTML = `<div class="card"><h2>Non riesco a caricare i dati</h2><p class="muted">${esc(e.message || e)}</p></div>`;
   }

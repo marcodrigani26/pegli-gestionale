@@ -5,17 +5,20 @@ async function paginaOggi() {
   const tutto = proprietario();   // lo staff vede solo chi è dentro e la prova gratuita
   const oggi = oggiISO();
   const inizioMese = oggi.slice(0, 8) + "01";
-  const [presenze, ultimi, scadenze, daSistemare, incassi] = await Promise.all([
+  // tutte le richieste partono insieme; quelle che lo staff non vede non partono proprio
+  const nulla = Promise.resolve(null);
+  const [presenze, provaOggi, ultimi, scadenze, daSistemare, incassi, attivi] = await Promise.all([
     q(db.from("v_presenze").select("iscritto_id,iscritto,entrata,uscita").gte("entrata", mezzanotte(oggi)).order("entrata", { ascending: false })),
-    q(db.from("accessi").select("momento,direzione,esito,motivo,iscritto_id,codice_letto,iscritti(nome,cognome)").gte("momento", mezzanotte(oggi)).order("momento", { ascending: false }).limit(12)),
+    q(db.from("iscritti").select("id").eq("prova", true).gte("prova_il", mezzanotte(piuGiorni(oggi, -1)))),
+    tutto ? q(db.from("accessi").select("momento,direzione,esito,motivo,iscritto_id,codice_letto,iscritti(nome,cognome)").gte("momento", mezzanotte(oggi)).order("momento", { ascending: false }).limit(12)) : nulla,
     q(db.from("v_scadenze").select("*").gte("scade_il", oggi).lte("scade_il", piuGiorni(oggi, 7)).order("scade_il")),
-    q(db.from("v_iscritti").select("id,nome,cognome,situazione,da_pagare").eq("stato", "attivo").or('situazione.like."da sistemare*",da_pagare.gt.0').limit(30)),
-    proprietario() ? q(db.from("pagamenti").select("importo").gte("pagato_il", inizioMese)) : Promise.resolve(null),
+    tutto ? q(db.from("v_iscritti").select("id,nome,cognome,situazione,da_pagare").eq("stato", "attivo").or('situazione.like."da sistemare*",da_pagare.gt.0').limit(30)) : nulla,
+    tutto ? q(db.from("pagamenti").select("importo").gte("pagato_il", inizioMese)) : nulla,
+    tutto ? db.from("v_iscritti").select("id", { count: "exact", head: true }).in("abbonamento_stato", ["attivo", "in_scadenza"]) : nulla,
   ]);
-  const { count: nAttivi } = await db.from("v_iscritti").select("id", { count: "exact", head: true }).in("abbonamento_stato", ["attivo", "in_scadenza"]);
+  const nAttivi = attivi ? attivi.count : null;
   const dentro = presenze.filter((p) => !p.uscita);
-  const idsDentro = [...new Set(dentro.map((p) => p.iscritto_id))];
-  const prove = new Set(idsDentro.length ? (await q(db.from("iscritti").select("id").eq("prova", true).in("id", idsDentro))).map((r) => r.id) : []);
+  const prove = new Set((provaOggi || []).map((r) => r.id));
   const totMese = incassi ? incassi.reduce((s, p) => s + Number(p.importo), 0) : null;
 
   $("#main").innerHTML = `
