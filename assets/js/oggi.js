@@ -84,7 +84,7 @@ async function paginaOggi() {
       const chi = delGiorno.filter((p) => p.corso === l.corso && hm(p.ora) === hm(l.ora));
       const max = maxPosti[l.corso];
       const pieno = max && chi.length >= max;
-      const stato = finita(l) ? "finita" : l === prossima ? "prossima" : "";
+      const stato = finita(l) ? "finita" : prossima && hm(l.ora) === hm(prossima.ora) ? "prossima" : "";
       return `<li class="lezione ${stato}">
         <div class="lez-ora"><b>${hm(l.ora)}</b>${l.fine ? `<span>${hm(l.fine)}</span>` : ""}</div>
         <div class="lez-corpo">

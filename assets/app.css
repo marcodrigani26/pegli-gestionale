@@ -269,10 +269,11 @@ input,select,textarea{min-width:0;max-width:100%}
 :root[data-tema=scuro]{--mare:#69B4B1;--mare-chiaro:#69B4B1;--mare-fondo:rgba(105,180,177,.12)}
 .pren-testa{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .pren-testa h2{margin-bottom:0}
-.giorni-pren{display:grid;grid-template-columns:repeat(7,minmax(64px,1fr));gap:6px;overflow-x:auto;margin:14px 0 18px;padding-bottom:2px}
-.giorno-pren{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px 8px;border:1px solid var(--bordo);border-radius:12px;background:var(--superficie-2);color:var(--testo-3);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.pren-card{min-width:0}
+.giorni-pren{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 18px}
+.giorno-pren{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px 8px;border:1px solid var(--bordo);border-radius:12px;background:var(--superficie-2);color:var(--testo-3);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .giorno-pren:hover{border-color:var(--bordo-forte)}
-.giorno-pren small{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.giorno-pren small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
 .giorno-pren b{font-family:var(--f-t);font-size:1.45rem;line-height:1.1;color:var(--testo)}
 .giorno-pren i{font-style:normal;font-size:.72rem;font-weight:700;min-width:20px;padding:1px 7px;border-radius:99px;background:var(--mare-fondo);color:var(--mare)}
 .giorno-pren i.zero{background:none;color:var(--testo-3);font-weight:500}
@@ -309,7 +310,10 @@ input,select,textarea{min-width:0;max-width:100%}
 .pren-vuoto svg{width:24px;height:24px;flex:none}
 .pren-vuoto p{margin:0}
 @media (max-width:600px){
-  .giorni-pren{grid-template-columns:repeat(7,64px)}
+  .giorni-pren{gap:4px}
+  .giorno-pren{padding:7px 2px;border-radius:10px}
+  .giorno-pren small{font-size:.6rem;letter-spacing:.04em}
+  .giorno-pren b{font-size:1.2rem}
   .lezione{grid-template-columns:1fr;gap:6px;padding:12px 14px}
   .lez-ora{flex-direction:row;align-items:baseline;gap:6px}
   .lez-ora span::before{content:"– "}
