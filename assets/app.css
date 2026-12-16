@@ -347,3 +347,4 @@ dialog:has(.pren-dialogo){width:min(540px,94vw);max-width:94vw}
 .aggiungi button{display:flex;align-items:center;gap:6px;padding:7px 14px 7px 10px;border:0;background:none;color:var(--mare);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;border-radius:99px}
 .aggiungi button:hover{background:var(--mare-fondo)}
 .aggiungi svg{width:16px;height:16px}
+.pren-testa + #lezioni-pren{margin-top:14px}

@@ -7,11 +7,17 @@ const giornoSett = (g) => ((new Date(g + "T12:00").getDay() + 6) % 7) + 1;   // 
 const ADESSO = () => new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 
 // lezioni del giorno g con i prenotati; con gestisci=true compaiono "Prenota" e "togli"
-function htmlLezioni({ g, oggi, orario, posti, pren, gestisci = false }) {
+function htmlLezioni({ g, oggi, orario, posti, pren, gestisci = false, soloPrenotati = false }) {
   const delGiorno = pren.filter((p) => p.data === g);
   const lezioni = orario.filter((o) => o.giorno === giornoSett(g)).map((o) => ({ ...o }));
   delGiorno.forEach((p) => { if (!lezioni.some((l) => l.corso === p.corso && hm(l.ora) === hm(p.ora))) lezioni.push({ corso: p.corso, ora: p.ora, fine: null }); });
   lezioni.sort((a, b) => a.ora.localeCompare(b.ora) || a.corso.localeCompare(b.corso));
+  // pagina Oggi: solo i corsi con qualcuno prenotato
+  if (soloPrenotati) {
+    const conGente = lezioni.filter((l) => delGiorno.some((p) => p.corso === l.corso && hm(p.ora) === hm(l.ora)));
+    lezioni.splice(0, lezioni.length, ...conGente);
+    if (!lezioni.length) return { riassunto: "", html: `<div class="pren-vuoto">${ic("cal")}<p>Nessuno è prenotato ai corsi di oggi.</p></div>` };
+  }
   const maxPosti = Object.fromEntries((posti || []).map((x) => [x.corso, x.posti]));
   const adesso = g === oggi ? ADESSO() : null;
   const finita = (l) => adesso && hm(l.fine || l.ora) <= adesso;

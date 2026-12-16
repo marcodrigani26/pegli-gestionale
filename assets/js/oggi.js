@@ -1,10 +1,7 @@
 import { stato, db, app, esc, $, $$, oggiISO, mezzanotte, piuGiorni, data, dataBreve, ora, quando, euro, mese, durata, iniziali, proprietario, toast, errore, q, IC, ic, badgeSituazione, badgeStato, tabellaAccessi, scaricaCSV, dialogo } from "./base.js";
-import { htmlLezioni, htmlGiorni } from "./prenotazioni.js";
+import { htmlLezioni } from "./prenotazioni.js";
 
 /* ------------------------------------------------------------ OGGI */
-const GIORNI_PREN = 7;   // oggi + i 6 giorni successivi
-// giorno scelto nel riquadro prenotazioni (resta scelto quando la pagina si aggiorna da sola)
-const giornoPren = (oggi) => { const g = sessionStorage.getItem("pfc-giorno-pren"); return g && g >= oggi && g <= piuGiorni(oggi, GIORNI_PREN - 1) ? g : oggi; };
 async function paginaOggi() {
   const tutto = proprietario();   // lo staff vede solo chi è dentro e la prova gratuita
   const oggi = oggiISO();
@@ -21,7 +18,7 @@ async function paginaOggi() {
     tutto ? db.from("v_iscritti").select("id", { count: "exact", head: true }).in("abbonamento_stato", ["attivo", "in_scadenza"]) : nulla,
     q(db.from("orario_corsi").select("corso,giorno,ora,fine").order("ora")),
     q(db.from("posti_corsi").select("corso,posti")),
-    q(db.from("prenotazioni").select("corso,data,ora,iscritto_id,iscritti(nome,cognome,telefono)").gte("data", oggi).lte("data", piuGiorni(oggi, GIORNI_PREN - 1)).order("ora")),
+    q(db.from("prenotazioni").select("corso,data,ora,iscritto_id,iscritti(nome,cognome,telefono)").eq("data", oggi).order("ora")),
   ]);
   const nAttivi = attivi ? attivi.count : null;
   const dentro = presenze.filter((p) => !p.uscita);
@@ -53,8 +50,7 @@ async function paginaOggi() {
       <div class="card"><h2>In palestra adesso <span class="badge neutro">${dentro.length}</span></h2>
         ${dentro.length ? `<ul class="lista">${dentro.map((p) => `<li><span><a href="#/iscritti/${p.iscritto_id}">${esc(p.iscritto)}</a>${prove.has(p.iscritto_id) ? ' <span class="badge att">prova</span>' : ""}</span><span class="muted small">dalle ${ora(p.entrata)}${prove.has(p.iscritto_id) ? ` <button class="btn piccolo vuoto" data-esci="${p.iscritto_id}">Registra uscita</button>` : ""}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuno in sala in questo momento.</p>'}</div>
       <div class="card pren-card" style="grid-column:1/-1">
-        <div class="pren-testa"><h2>Prenotazioni corsi <a class="btn piccolo vuoto" href="#/prenotazioni">Prenota</a></h2><span id="pren-riassunto" class="muted small"></span></div>
-        <div class="giorni-pren" id="giorni-pren" role="tablist" aria-label="Giorno"></div>
+        <div class="pren-testa"><h2>Corsi di oggi <a class="btn piccolo vuoto" href="#/prenotazioni">Prenota</a></h2><span id="pren-riassunto" class="muted small"></span></div>
         <div id="lezioni-pren"></div></div>
       ${tutto ? `<div class="card"><h2>Scadenze nei prossimi 7 giorni</h2>
         ${scadenze.length ? `<ul class="lista">${scadenze.map((s) => `<li><span><a href="#/iscritti/${s.iscritto_id}">${esc(s.iscritto)}</a><br><span class="muted small">${esc(s.dettaglio)}</span></span><span class="badge ${s.giorni_alla_scadenza <= 2 ? "ko" : "att"}">${s.giorni_alla_scadenza === 0 ? "oggi" : dataBreve(s.scade_il)}</span></li>`).join("")}</ul>` : '<p class="muted">Nessuna scadenza questa settimana.</p>'}</div>
@@ -65,13 +61,10 @@ async function paginaOggi() {
     </div>`;
 
   const disegnaPren = () => {
-    const g = giornoPren(oggi);
-    $("#giorni-pren").innerHTML = htmlGiorni(oggi, oggi, g, pren);
-    const r = htmlLezioni({ g, oggi, orario, posti, pren });
+    const r = htmlLezioni({ g: oggi, oggi, orario, posti, pren, soloPrenotati: true });
     $("#pren-riassunto").textContent = r.riassunto;
     $("#lezioni-pren").innerHTML = r.html;
   };
-  $("#giorni-pren").addEventListener("click", (e) => { const b = e.target.closest("[data-giorno]"); if (b) { sessionStorage.setItem("pfc-giorno-pren", b.dataset.giorno); disegnaPren(); } });
   disegnaPren();
 
   $("#cerca-oggi").addEventListener("submit", (e) => { e.preventDefault(); window.cercaIscritto(e.target.q.value); });
