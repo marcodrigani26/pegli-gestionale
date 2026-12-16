@@ -100,10 +100,9 @@ function guscio(contenuto, attivo) {
         `${!n || tutte[n - 1][4] !== g ? `<span class="nav-gruppo">${g}</span>` : ""}<a href="${h}"${attivo === h ? ' aria-current="page"' : ""}>${ic(i)}<span>${t}</span></a>`).join("")}<a href="#" class="solo-tel" data-logout>${ic("esci")}<span>Esci</span></a></nav>
       <div class="chi"><span class="avatar">${esc((stato.io.nome || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase())}</span>
         <div><b>${esc(stato.io.nome)}</b><a href="#" data-logout>Esci</a></div></div>
-      <button type="button" class="tema-btn" data-tema-btn></button>
     </aside>
-    <main class="main" id="main">${contenuto}</main>
-    <button type="button" class="tema-btn tema-tel" data-tema-btn></button></div>`;
+    <main class="main"><div class="barra-alta"><button type="button" class="tema-btn" data-tema-btn></button></div>
+      <div id="main">${contenuto}</div></main></div>`;
 }
 
 async function instrada() {
