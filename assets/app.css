@@ -318,3 +318,23 @@ input,select,textarea{min-width:0;max-width:100%}
   .lez-ora{flex-direction:row;align-items:baseline;gap:6px}
   .lez-ora span::before{content:"– "}
 }
+/* pagina Prenotazioni */
+.pren-testa h2 .btn{margin-left:8px;vertical-align:middle}
+.sett-nav{display:flex;align-items:center;gap:10px}
+.sett-nav b{font-family:var(--f-t);font-weight:600;text-transform:uppercase;letter-spacing:.03em;min-width:150px;text-align:center}
+.sett-nav .btn{min-width:38px;font-size:1.2rem;line-height:1}
+.lez-testa .btn{margin-left:4px}
+.lez-testa .btn svg{width:15px;height:15px}
+.togli-btn{border:0;background:none;cursor:pointer}
+.togli-btn:hover{background:var(--ko-fondo);color:var(--ko)}
+.pren-dialogo{width:min(520px,92vw)}
+.prenotabili{list-style:none;margin:10px 0 0;padding:0;max-height:min(52vh,420px);overflow:auto;border:1px solid var(--bordo);border-radius:12px}
+.prenotabili li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--bordo)}
+.prenotabili li:last-child{border-bottom:0}
+.prenotabili li[hidden]{display:none}
+.chi-pren{display:flex;flex-direction:column;min-width:0;flex:1}
+.chi-pren small{color:var(--testo-3);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:600px){
+  .lez-testa .btn{margin-left:auto}
+  .sett-nav b{min-width:0;font-size:.95rem}
+}

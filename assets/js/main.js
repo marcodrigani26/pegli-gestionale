@@ -6,6 +6,7 @@ import { paginaAccessi } from "./accessi.js";
 import { paginaStatistiche } from "./statistiche.js";
 import { paginaImpostazioni } from "./impostazioni.js";
 import { paginaApp } from "./appiscritti.js";
+import { paginaPrenotazioni } from "./prenotazioni.js";
 
 /* ------------------------------------------------------------ tema chiaro / scuro (scelto da chi usa questo dispositivo) */
 const TEMA_KEY = "pfc-gestionale-tema";
@@ -103,10 +104,11 @@ function nuovaPassword() {
 
 /* ------------------------------------------------------------ struttura e percorsi */
 // [indirizzo, icona, nome, solo proprietario, gruppo]
-// Lo staff vede Oggi (chi è dentro, prova gratuita) e Iscritti (nuovo iscritto, scheda, vendita o rinnovo).
+// Lo staff vede Oggi (chi è dentro, prova gratuita), Prenotazioni (vede e prenota i corsi) e Iscritti (nuovo iscritto, scheda, vendita o rinnovo).
 const VOCI = [
   ["#/", "oggi", "Oggi", false, "Ogni giorno"],
   ["#/iscritti", "iscritti", "Iscritti", false, "Ogni giorno"],
+  ["#/prenotazioni", "cal", "Prenotazioni", false, "Ogni giorno"],
   ["#/accessi", "accessi", "Accessi", true, "Ogni giorno"],
   ["#/app", "app", "App iscritti", true, "Gestione"],
   ["#/statistiche", "stat", "Statistiche", true, "Gestione"],
@@ -139,14 +141,15 @@ async function instrada() {
     "": [paginaOggi, "#/"],
     iscritti: [id === "nuovo" ? () => paginaFormIscritto() : id ? (extra === "modifica" ? () => paginaFormIscritto(id) : () => paginaIscritto(id)) : paginaIscritti, "#/iscritti"],
     accessi: [paginaAccessi, "#/accessi"],
+    prenotazioni: [paginaPrenotazioni, "#/prenotazioni"],
     app: [paginaApp, "#/app"],
     statistiche: [paginaStatistiche, "#/statistiche"],
     impostazioni: [paginaImpostazioni, "#/impostazioni"],
     "nuova-password": [null],
   };
   if (sez === "nuova-password") return nuovaPassword();
-  // staff: solo Oggi, elenco iscritti, nuovo iscritto e scheda (niente modifica dei dati)
-  if (!proprietario() && ((sez && sez !== "iscritti") || extra === "modifica")) { location.replace("#/"); return; }
+  // staff: solo Oggi, Prenotazioni, elenco iscritti, nuovo iscritto e scheda (niente modifica dei dati)
+  if (!proprietario() && ((sez && !["iscritti", "prenotazioni"].includes(sez)) || extra === "modifica")) { location.replace("#/"); return; }
   const [fn, voce] = pagine[sez || ""] || pagine[""];
   const chiave = location.hash || "#/";
   const copia = copie.get(chiave);
