@@ -256,3 +256,11 @@ input,select,textarea{min-width:0;max-width:100%}
 .side .chi .ruolo{color:var(--pietra)}
 #main.in-aggiornamento{pointer-events:none;cursor:progress}
 #main.in-aggiornamento>*{opacity:.9}
+/* rinnovo o aggiunta */
+.modo-abb{border:0;display:grid;gap:8px}
+.modo-abb legend{font-size:.78rem;font-weight:600;color:var(--testo-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.scelta{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--bordo-forte);border-radius:10px;cursor:pointer}
+.scelta input{width:18px;height:18px;margin-top:2px;accent-color:var(--oro);flex:none}
+.scelta span{display:flex;flex-direction:column;gap:2px;font-size:.88rem;color:var(--testo-2)}
+.scelta b{color:var(--testo);font-size:.95rem}
+.scelta:has(input:checked){border-color:var(--oro);background:var(--att-fondo)}

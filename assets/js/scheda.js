@@ -124,7 +124,12 @@ async function dialogoAbbonamento(x, abbs, ctrl = [], tess = []) {
   ]);
   if (!tipi.length) { toast(proprietario() ? "Il listino è vuoto: aggiungi i tipi di abbonamento in Impostazioni." : "Il listino è vuoto: chiedi al proprietario di compilarlo.", true); return; }
   const ultimo = abbs.find((a) => a.stato !== "annullato");
-  const inizio = ultimo && ultimo.data_fine >= oggiISO() ? piuGiorni(ultimo.data_fine, 1) : oggiISO();
+  // abbonamenti ancora in corso: il nuovo può partire dopo (rinnovo) o subito, insieme (aggiunta, es. i corsi)
+  const inCorso = abbs.filter((a) => ["attivo", "in_scadenza"].includes(a.stato_calcolato)).sort((a, b) => b.data_fine.localeCompare(a.data_fine));
+  const principale = inCorso[0];
+  const dopoScadenza = ultimo && ultimo.data_fine >= oggiISO() ? piuGiorni(ultimo.data_fine, 1) : oggiISO();
+  const modoIniziale = principale && principale.giorni_alla_scadenza > 30 ? "aggiunta" : "rinnovo";
+  const inizio = modoIniziale === "aggiunta" ? oggiISO() : dopoScadenza;
   const iscr = extra.find((e) => e.codice === "iscrizione");
   const tessX = extra.find((e) => e.codice === "tessera");
   const quota = ctrl.find((c) => c.tipo === "quota_associativa");
@@ -138,9 +143,13 @@ async function dialogoAbbonamento(x, abbs, ctrl = [], tess = []) {
     gr.tipi.push(t);
   });
   const etichetta = (t) => t.nome.split(" · ").slice(-1)[0];
-  const d = dialogo(`<form class="form"><h2>${ultimo ? "Rinnovo / nuovo abbonamento" : "Primo abbonamento"}</h2>
+  const d = dialogo(`<form class="form"><h2>${ultimo ? "Rinnovo o nuovo abbonamento" : "Primo abbonamento"}</h2>
     <p class="muted small">${esc(x.nome)} ${esc(x.cognome)}${ultimo ? ` · ultimo: ${esc(ultimo.tipo_nome)}, fino al ${data(ultimo.data_fine)}` : ""}</p>
-    <label class="campo">Abbonamento<select name="tipo">${gruppi.map((g) => `<optgroup label="${esc(g.nome)}">${g.tipi.map((t) => `<option value="${t.id}"${ultimo && ultimo.tipo_id === t.id ? " selected" : ""}>${esc(etichetta(t))} · ${euro(t.prezzo)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+    ${principale ? `<fieldset class="modo-abb"><legend>Cosa vuoi fare?</legend>
+      <label class="scelta"><input type="radio" name="modo" value="rinnovo"${modoIniziale === "rinnovo" ? " checked" : ""}><span><b>Rinnovo</b>Parte il ${data(dopoScadenza)}, quando finisce quello attuale</span></label>
+      <label class="scelta"><input type="radio" name="modo" value="aggiunta"${modoIniziale === "aggiunta" ? " checked" : ""}><span><b>In aggiunta</b>Parte oggi e vale insieme a "${esc(principale.tipo_nome)}" (es. aggiungere i corsi)</span></label>
+    </fieldset>` : ""}
+    <label class="campo">Abbonamento<select name="tipo">${gruppi.map((g) => `<optgroup label="${esc(g.nome)}">${g.tipi.map((t) => `<option value="${t.id}"${(modoIniziale === "aggiunta" ? t.id === (tipi.find((y) => y.categoria === "corsi") || {}).id : ultimo && ultimo.tipo_id === t.id) ? " selected" : ""}>${esc(etichetta(t))} · ${euro(t.prezzo)}</option>`).join("")}</optgroup>`).join("")}</select></label>
     <div id="scelta-corsi"></div>
     <div class="riga"><label class="campo">Inizio<input type="date" name="inizio" value="${inizio}" required></label>
       <label class="campo">Sconto €<input type="number" name="sconto" min="0" step="0.01" value="0"></label></div>
@@ -162,7 +171,7 @@ async function dialogoAbbonamento(x, abbs, ctrl = [], tess = []) {
     }
     const corsi = t.tutti_i_corsi ? ["Tutti i corsi"] : [...(t.con_total_body ? ["Total body"] : []), ...scelti];
     const sconto = +f.sconto.value || 0;
-    const a = await q(db.from("abbonamenti").insert({ iscritto_id: x.id, tipo_id: t.id, data_inizio: f.inizio.value, sconto, corsi: corsi.length ? corsi : null, venduto_da: stato.io.id }).select("id,prezzo_finale").single());
+    const a = await q(db.from("abbonamenti").insert({ iscritto_id: x.id, tipo_id: t.id, data_inizio: f.inizio.value, sconto, corsi: corsi.length ? corsi : null, aggiunta: f.modo ? f.modo.value === "aggiunta" : false, venduto_da: stato.io.id }).select("id,prezzo_finale").single());
     // voci da pagare, nell'ordine: prima iscrizione e tessera, poi l'abbonamento
     const voci = [];
     if (f.iscrizione?.checked) {
@@ -217,6 +226,14 @@ async function dialogoAbbonamento(x, abbs, ctrl = [], tess = []) {
     f.importo.value = (abb + ex).toFixed(2);
   };
   f.tipo.addEventListener("change", () => { disegnaCorsi(); calcola(); });
+  $$("input[name=modo]", d).forEach((r) => r.addEventListener("change", () => {
+    const agg = f.modo.value === "aggiunta";
+    f.inizio.value = agg ? oggiISO() : dopoScadenza;
+    const corsi1 = tipi.find((y) => y.categoria === "corsi");
+    if (agg && corsi1 && +f.tipo.value === principale.tipo_id) f.tipo.value = corsi1.id;
+    if (!agg && ultimo && tipi.some((y) => y.id === ultimo.tipo_id)) f.tipo.value = ultimo.tipo_id;
+    disegnaCorsi(); calcola();
+  }));
   ["sconto", "inizio"].forEach((n) => f[n].addEventListener("input", calcola));
   f.iscrizione?.addEventListener("change", calcola); f.tessera?.addEventListener("change", calcola);
   disegnaCorsi(); calcola();
