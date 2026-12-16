@@ -327,7 +327,8 @@ input,select,textarea{min-width:0;max-width:100%}
 .lez-testa .btn svg{width:15px;height:15px}
 .togli-btn{border:0;background:none;cursor:pointer}
 .togli-btn:hover{background:var(--ko-fondo);color:var(--ko)}
-.pren-dialogo{width:min(520px,92vw)}
+dialog:has(.pren-dialogo){width:min(540px,94vw);max-width:94vw}
+.pren-dialogo{min-width:0}
 .prenotabili{list-style:none;margin:10px 0 0;padding:0;max-height:min(52vh,420px);overflow:auto;border:1px solid var(--bordo);border-radius:12px}
 .prenotabili li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--bordo)}
 .prenotabili li:last-child{border-bottom:0}
