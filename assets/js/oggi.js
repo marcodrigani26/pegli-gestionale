@@ -98,20 +98,6 @@ async function paginaOggi() {
         </div></li>`;
     }).join("")}</ol>` : `<div class="pren-vuoto">${ic("orologio")}<p>Nessun corso in programma ${g === oggi ? "oggi" : "questo giorno"}.</p></div>`;
   };
-  $$(".giorno-pren").forEach((b) => b.classList.toggle("att", b.dataset.giorno === g));
-    const dow = ((new Date(g + "T12:00").getDay() + 6) % 7) + 1;
-    const delGiorno = pren.filter((p) => p.data === g);
-    const lezioni = orario.filter((o) => o.giorno === dow).map((o) => ({ ...o }));
-    delGiorno.forEach((p) => { if (!lezioni.some((l) => l.corso === p.corso && l.ora.slice(0, 5) === p.ora.slice(0, 5))) lezioni.push({ corso: p.corso, ora: p.ora, fine: null }); });
-    lezioni.sort((a, b) => a.ora.localeCompare(b.ora));
-    const maxPosti = Object.fromEntries((posti || []).map((x) => [x.corso, x.posti]));
-    $("#lezioni-pren").innerHTML = lezioni.length ? `<div class="lezioni">${lezioni.map((l) => {
-      const chi = delGiorno.filter((p) => p.corso === l.corso && p.ora.slice(0, 5) === l.ora.slice(0, 5));
-      const max = maxPosti[l.corso];
-      return `<div class="lezione"><div class="lez-testa"><span><b>${l.ora.slice(0, 5)}${l.fine ? `–${l.fine.slice(0, 5)}` : ""}</b> ${esc(l.corso)}</span><span class="badge ${max && chi.length >= max ? "ko" : chi.length ? "ok" : "neutro"}">${chi.length}${max ? ` / ${max}` : ""} ${chi.length === 1 ? "prenotato" : "prenotati"}</span></div>
-        ${chi.length ? `<ul class="lista">${chi.map((p) => `<li><a href="#/iscritti/${p.iscritto_id}">${esc(p.iscritti ? `${p.iscritti.nome} ${p.iscritti.cognome}` : "Iscritto")}</a>${p.iscritti?.telefono ? `<a class="muted small" href="tel:${esc(p.iscritti.telefono)}">${esc(p.iscritti.telefono)}</a>` : ""}</li>`).join("")}</ul>` : '<p class="muted small">Nessuna prenotazione.</p>'}</div>`;
-    }).join("")}</div>` : '<p class="muted">Nessun corso in programma questo giorno.</p>';
-  };
   $$(".giorno-pren").forEach((b) => b.addEventListener("click", () => { sessionStorage.setItem("pfc-giorno-pren", b.dataset.giorno); disegnaPren(); }));
   disegnaPren();
 
