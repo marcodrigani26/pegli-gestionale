@@ -264,3 +264,11 @@ input,select,textarea{min-width:0;max-width:100%}
 .scelta span{display:flex;flex-direction:column;gap:2px;font-size:.88rem;color:var(--testo-2)}
 .scelta b{color:var(--testo);font-size:.95rem}
 .scelta:has(input:checked){border-color:var(--oro);background:var(--att-fondo)}
+/* prenotazioni corsi in Oggi */
+.giorni-pren{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.giorno-pren{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;padding:8px 10px;border:1px solid var(--bordo-forte);border-radius:10px;background:none;color:var(--testo-2);font:inherit;font-size:.82rem;cursor:pointer;text-transform:capitalize}
+.giorno-pren b{font-size:1.05rem;color:var(--testo)}
+.giorno-pren.att{border-color:var(--oro);background:var(--att-fondo);color:var(--testo)}
+.lezioni{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.lezione{border:1px solid var(--linea);border-radius:10px;padding:12px 14px}
+.lez-testa{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
