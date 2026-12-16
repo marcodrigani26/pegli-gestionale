@@ -13,7 +13,7 @@ async function paginaIscritti() {
   if (daRicerca != null) { cercaIscritti = daRicerca; filtroIscritti = "tutti"; }
   $("#main").innerHTML = `
     <div class="testa"><div><h1>Iscritti</h1><p class="muted" id="conteggio"></p></div>
-      <div class="azioni"><button class="btn vuoto" id="esporta">Esporta CSV</button><a class="btn" href="#/iscritti/nuovo">${ic("piu")} Nuovo iscritto</a></div></div>
+      <div class="azioni">${proprietario() ? '<button class="btn vuoto" id="esporta">Esporta CSV</button>' : ""}<a class="btn" href="#/iscritti/nuovo">${ic("piu")} Nuovo iscritto</a></div></div>
     <div class="form" style="margin-bottom:16px">
       <div class="cerca">${ic("cerca")}<input id="cerca" type="search" placeholder="Cerca per nome, cognome, codice fiscale, telefono o email" value="${esc(cercaIscritti)}"></div>
       <div class="filtri">${FILTRI.map(([k, t]) => `<button class="filtro" data-f="${k}" aria-pressed="${k === filtroIscritti}">${t}</button>`).join("")}</div>
@@ -48,7 +48,7 @@ async function paginaIscritti() {
   $$(".filtro").forEach((b) => b.addEventListener("click", () => {
     filtroIscritti = b.dataset.f; $$(".filtro").forEach((x) => x.setAttribute("aria-pressed", x === b)); carica().catch(errore);
   }));
-  $("#esporta").addEventListener("click", () => scaricaCSV("iscritti.csv", righe, [
+  $("#esporta")?.addEventListener("click", () => scaricaCSV("iscritti.csv", righe, [
     ["cognome", "Cognome"], ["nome", "Nome"], ["codice_fiscale", "Codice fiscale"], ["telefono", "Telefono"], ["email", "Email"],
     ["situazione", "Situazione"], ["abbonamento", "Abbonamento"], ["abbonamento_scade_il", "Scade il"], ["da_pagare", "Da pagare"],
     ["ultimo_accesso", "Ultimo accesso"], ["entrate_30_giorni", "Entrate 30 giorni"], ["data_iscrizione", "Iscritto dal"]]));

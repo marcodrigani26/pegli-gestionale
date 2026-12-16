@@ -100,6 +100,8 @@ async function paginaIscritto(id, apriAbbonamento = false) {
   };
   $("#p-da").addEventListener("change", () => aggiornaPresenze().catch(errore));
   $("#p-a").addEventListener("change", () => aggiornaPresenze().catch(errore));
+  // staff: consulta la scheda e vende/rinnova l'abbonamento; il resto lo fa il proprietario
+  if (!proprietario()) $$('a[href$="/modifica"], [data-annulla], #b-ctrl, #b-tess, [data-blocca], #b-reimposta').forEach((el) => el.remove());
 }
 
 function listaPresenze(r) {

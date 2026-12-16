@@ -86,13 +86,15 @@ function nuovaPassword() {
 }
 
 /* ------------------------------------------------------------ struttura e percorsi */
+// [indirizzo, icona, nome, solo proprietario, gruppo]
+// Lo staff vede solo Iscritti: aggiunge un iscritto, consulta la scheda, vende o rinnova l'abbonamento.
 const VOCI = [
-  ["#/", "oggi", "Oggi", false, "Ogni giorno"],
+  ["#/", "oggi", "Oggi", true, "Ogni giorno"],
   ["#/iscritti", "iscritti", "Iscritti", false, "Ogni giorno"],
-  ["#/accessi", "accessi", "Accessi", false, "Ogni giorno"],
-  ["#/app", "app", "App iscritti", false, "Gestione"],
-  ["#/statistiche", "stat", "Statistiche", false, "Gestione"],
-  ["#/impostazioni", "imp", "Impostazioni", false, "Gestione"],
+  ["#/accessi", "accessi", "Accessi", true, "Ogni giorno"],
+  ["#/app", "app", "App iscritti", true, "Gestione"],
+  ["#/statistiche", "stat", "Statistiche", true, "Gestione"],
+  ["#/impostazioni", "imp", "Impostazioni", true, "Gestione"],
 ];
 
 function guscio(contenuto, attivo) {
@@ -123,6 +125,8 @@ async function instrada() {
     "nuova-password": [null],
   };
   if (sez === "nuova-password") return nuovaPassword();
+  // staff: solo elenco iscritti, nuovo iscritto e scheda (niente modifica dei dati)
+  if (!proprietario() && (sez !== "iscritti" || extra === "modifica")) { location.replace("#/iscritti"); return; }
   const [fn, voce] = pagine[sez || ""] || pagine[""];
   app.innerHTML = guscio('<div class="caricamento" style="min-height:50vh"><span class="barre"><i></i><i></i><i></i></span></div>', voce);
   $$("[data-logout]").forEach((l) => l.addEventListener("click", async (e) => { e.preventDefault(); await db.auth.signOut(); }));
